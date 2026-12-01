@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="3.9.1">
+  <tabbed_widget parent="main_window" name="Main Window">
+    <Tab containers="1" tab_name="F_ext 六维力">
+      <Container>
+        <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/wrench[0]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="F_ext,x [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/wrench[1]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="F_ext,y [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/wrench[2]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="F_ext,z [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/wrench[3]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="M_ext,x [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/wrench[4]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="M_ext,y [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/wrench[5]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="M_ext,z [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="控制参数 α β ρ γ">
+      <Container>
+        <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/alpha" color="#1f77b4">
+                <transform name="Scale/Offset" alias="α">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/rho" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="ρ">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/gamma" color="#2ca02c">
+                <transform name="Scale/Offset" alias="γ">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/beta" color="#1f77b4">
+                <transform name="Scale/Offset" alias="β">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="末端位置 p_n p_r p_des">
+      <Container>
+        <DockSplitter count="3" orientation="-" sizes="0.3333333333333333;0.3333333333333333;0.3333333333333333">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/p_des[0]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="p_des,x [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/p_n[0]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="p_n,x [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/p[0]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="p_r,x [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/p_des[1]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="p_des,y [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/p_n[1]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="p_n,y [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/p[1]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="p_r,y [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/p_des[2]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="p_des,z [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/p_n[2]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="p_n,z [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/grinding_plot/full/p[2]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="p_r,z [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="能量">
+      <Container>
+        <DockSplitter count="3" orientation="-" sizes="0.3333333333333333;0.3333333333333333;0.3333333333333333">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/tank_energy" color="#1f77b4">
+                <transform name="Scale/Offset" alias="E_tank [J]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/real_energy_at_rho_one" color="#1f77b4">
+                <transform name="Scale/Offset" alias="E_real (ρ=1) [J]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/real_energy" color="#1f77b4">
+                <transform name="Scale/Offset" alias="E_real [J]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="功率">
+      <Container>
+        <DockSplitter count="3" orientation="-" sizes="0.3333333333333333;0.3333333333333333;0.3333333333333333">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/motion_power" color="#1f77b4">
+                <transform name="Scale/Offset" alias="P_motion [W]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/tank_net_power" color="#1f77b4">
+                <transform name="Scale/Offset" alias="P_tank [W]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/grinding_plot/full/spring_power" color="#1f77b4">
+                <transform name="Scale/Offset" alias="P_弹簧力 [W]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <currentTabIndex index="0"/>
+  </tabbed_widget>
+  <use_relative_time_offset enabled="1"/>
+  <Plugins>
+    <plugin ID="ROS Topic Subscriber">
+      <use_header_stamp value="true"/>
+      <discard_large_arrays value="true"/>
+      <max_array_size value="100"/>
+      <boolean_strings_to_number value="true"/>
+      <remove_suffix_from_strings value="true"/>
+      <selected_topics value="/grinding_plot/full"/>
+    </plugin>
+  </Plugins>
+  <previouslyLoaded_Datafiles/>
+  <customMathEquations/>
+  <snippets/>
+</root>

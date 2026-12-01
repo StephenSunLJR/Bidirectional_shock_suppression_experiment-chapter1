@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="3.9.1">
+  <tabbed_widget parent="main_window" name="Main Window">
+    <Tab containers="1" tab_name="输入力传感器六维力">
+      <Container>
+        <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/force_x" color="#1f77b4">
+                <transform name="Scale/Offset" alias="F_x [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/force_y" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="F_y [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/force_z" color="#2ca02c">
+                <transform name="Scale/Offset" alias="F_z [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/torque_x" color="#1f77b4">
+                <transform name="Scale/Offset" alias="M_x [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/torque_y" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="M_y [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/torque_z" color="#2ca02c">
+                <transform name="Scale/Offset" alias="M_z [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="控制参数 α">
+      <Container>
+        <DockSplitter count="1" orientation="-" sizes="1.0">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/alpha" color="#1f77b4">
+                <transform name="Scale/Offset" alias="α">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/alpha_raw" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="α_raw">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="末端位置 p_n p_r p_des">
+      <Container>
+        <DockSplitter count="3" orientation="-" sizes="0.3333333333333333;0.3333333333333333;0.3333333333333333">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/p_des_x" color="#1f77b4">
+                <transform name="Scale/Offset" alias="p_des,x [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/p_n_x" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="p_n,x [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/p_r_x" color="#2ca02c">
+                <transform name="Scale/Offset" alias="p_r,x [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/p_des_y" color="#1f77b4">
+                <transform name="Scale/Offset" alias="p_des,y [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/p_n_y" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="p_n,y [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/p_r_y" color="#2ca02c">
+                <transform name="Scale/Offset" alias="p_r,y [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/p_des_z" color="#1f77b4">
+                <transform name="Scale/Offset" alias="p_des,z [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/p_n_z" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="p_n,z [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/p_r_z" color="#2ca02c">
+                <transform name="Scale/Offset" alias="p_r,z [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="能量">
+      <Container>
+        <DockSplitter count="3" orientation="-" sizes="0.3333333333333333;0.3333333333333333;0.3333333333333333">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/tank_energy" color="#1f77b4">
+                <transform name="Scale/Offset" alias="E_tank [J]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/nominal_storage" color="#1f77b4">
+                <transform name="Scale/Offset" alias="名义储能 [J]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/estimated_real_storage" color="#1f77b4">
+                <transform name="Scale/Offset" alias="估计真实侧储能 [J]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="功率">
+      <Container>
+        <DockSplitter count="3" orientation="-" sizes="0.3333333333333333;0.3333333333333333;0.3333333333333333">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/tank_power" color="#1f77b4">
+                <transform name="Scale/Offset" alias="P_tank [W]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/external_error_power" color="#1f77b4">
+                <transform name="Scale/Offset" alias="外力误差功率 [W]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/compensation_error_power" color="#1f77b4">
+                <transform name="Scale/Offset" alias="补偿误差功率 [W]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="笛卡尔跟踪误差">
+      <Container>
+        <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_error[0]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="x [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_error[1]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="y [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_error[2]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="z [m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_error[3]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="rx [rad]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_error[4]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="ry [rad]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_error[5]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="rz [rad]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="笛卡尔速度误差">
+      <Container>
+        <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_velocity_error[0]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="vx [m/s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_velocity_error[1]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="vy [m/s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_velocity_error[2]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="vz [m/s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_velocity_error[3]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="wx [rad/s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_velocity_error[4]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="wy [rad/s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_velocity_error[5]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="wz [rad/s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="笛卡尔积分">
+      <Container>
+        <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_integral[0]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="x [m·s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_integral[1]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="y [m·s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_integral[2]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="z [m·s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_integral[3]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="rx [rad·s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_integral[4]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="ry [rad·s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_tracking_integral[5]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="rz [rad·s]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <Tab containers="1" tab_name="笛卡尔补偿力">
+      <Container>
+        <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_compensation_wrench[0]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="Fx [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_compensation_wrench[1]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="Fy [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_compensation_wrench[2]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="Fz [N]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+          <DockArea name="...">
+            <plot style="Lines" mode="TimeSeries" flip_y="false" flip_x="false">
+              <range left="0" right="60" bottom="-1" top="1"/>
+              <limitY/>
+              <curve name="/bidirectional_plot/metrics/cartesian_compensation_wrench[3]" color="#1f77b4">
+                <transform name="Scale/Offset" alias="Mx [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_compensation_wrench[4]" color="#ff7f0e">
+                <transform name="Scale/Offset" alias="My [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+              <curve name="/bidirectional_plot/metrics/cartesian_compensation_wrench[5]" color="#2ca02c">
+                <transform name="Scale/Offset" alias="Mz [N·m]">
+                  <options time_offset="0" value_offset="0" value_scale="1"/>
+                </transform>
+              </curve>
+            </plot>
+          </DockArea>
+        </DockSplitter>
+      </Container>
+    </Tab>
+    <currentTabIndex index="0"/>
+  </tabbed_widget>
+  <use_relative_time_offset enabled="1"/>
+  <Plugins>
+    <plugin ID="ROS Topic Subscriber">
+      <use_header_stamp value="true"/>
+      <discard_large_arrays value="true"/>
+      <max_array_size value="100"/>
+      <boolean_strings_to_number value="true"/>
+      <remove_suffix_from_strings value="true"/>
+      <selected_topics value="/bidirectional_plot/metrics"/>
+    </plugin>
+  </Plugins>
+  <previouslyLoaded_Datafiles/>
+  <previouslyLoaded_Streamer name="ROS Topic Subscriber"/>
+  <customMathEquations/>
+  <snippets/>
+</root>

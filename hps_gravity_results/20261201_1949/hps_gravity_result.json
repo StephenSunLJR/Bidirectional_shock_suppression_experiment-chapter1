@@ -1,0 +1,44 @@
+{
+  "mass_kg": 0.06226271912279691,
+  "gravity_response_sign": 1,
+  "com_ee_m": [
+    0.0024541846218448637,
+    -0.0007181385458111852,
+    0.04577640446895773
+  ],
+  "effective_force_bias_ee_N": [
+    0.029199123665260673,
+    0.042782651716405634,
+    -0.5733210270984422
+  ],
+  "effective_torque_bias_ee_Nm": [
+    0.00019692797715136252,
+    0.0030355765098227347,
+    -0.0004903471681914749
+  ],
+  "gravity_direction_condition": 1.497038531525683,
+  "gravity_direction_singular_values": [
+    27.372517504861104,
+    22.99737611938207,
+    18.284444206632973
+  ],
+  "force_rmse_N": [
+    0.16314459036591722,
+    0.15689413541607594,
+    0.15285718965308492
+  ],
+  "torque_rmse_Nm": [
+    0.0072206310499474445,
+    0.007294170524717539,
+    0.0010325216355537574
+  ],
+  "force_max_residual_N": 0.5894075429810013,
+  "torque_max_residual_Nm": 0.021931579497642274,
+  "samples": 17,
+  "leave_one_out_force_max_N": 0.6443683446716063,
+  "leave_one_out_torque_max_Nm": 0.02584360282381881,
+  "quality_pass": false,
+  "measurement_frame": "panda_EE; torque about EE origin",
+  "bias_note": "effective offset after existing SDK zero, bias, scaling and filtering; not raw electronics bias",
+  "warning": "static identification only; no compensation is applied; validate axes, gravity sign and held-out poses before use"
+}

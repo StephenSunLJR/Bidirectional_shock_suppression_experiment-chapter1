@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>grinding_experiment</name>
+  <version>0.1.0</version>
+  <description>Three-dimensional dual-model energy-flow grinding control algorithm and diagnostics.</description>
+  <maintainer email="xiaomeng@todo.todo">xiaomeng</maintainer>
+  <license>TODO</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <build_depend>message_generation</build_depend>
+  <depend>eigen</depend>
+  <depend>message_runtime</depend>
+  <depend>std_msgs</depend>
+
+  <depend>controller_interface</depend>
+  <depend>dynamic_reconfigure</depend>
+  <depend>franka_hw</depend>
+  <depend>gazebo_dev</depend>
+  <depend>gazebo_ros</depend>
+  <depend>geometry_msgs</depend>
+  <depend>hardware_interface</depend>
+  <depend>libfranka</depend>
+  <depend>pluginlib</depend>
+  <depend>realtime_tools</depend>
+  <depend>roscpp</depend>
+  <depend>rospy</depend>
+  <depend>std_srvs</depend>
+  <depend>variable_stiffness_controllers</depend>
+
+  <exec_depend>franka_control</exec_depend>
+  <exec_depend>hps_ft_sensor</exec_depend>
+  <exec_depend>python3-pyqt5</exec_depend>
+  <exec_depend>rqt_reconfigure</exec_depend>
+  <test_depend>gtest</test_depend>
+  <test_depend>rostest</test_depend>
+  <test_depend>controller_manager</test_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>franka_gazebo</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>plotjuggler</exec_depend>
+  <exec_depend>plotjuggler_ros</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <export>
+    <controller_interface plugin="${prefix}/grinding_experiment_plugin.xml"/>
+    <controller_interface plugin="${prefix}/cartesian_admittance_plugin.xml"/>
+    <controller_interface plugin="${prefix}/grinding_circle_plugin.xml"/>
+    <gazebo_ros plugin_path="${prefix}/../../lib"/>
+  </export>
+</package>

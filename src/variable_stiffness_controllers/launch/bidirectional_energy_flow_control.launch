@@ -4,6 +4,7 @@
   <arg name="load_gripper" default="true"/>
   <arg name="arm_id" default="panda"/>
   <arg name="start_ft_sensor" default="true"/>
+  <arg name="start_tracking_gain_gui" default="false"/>
   <arg name="ft_sensor_config"
        default="$(find hps_ft_sensor)/config/hps_ft_sensor.yaml"/>
 
@@ -23,6 +24,12 @@
 
   <node name="bidirectional_diagnostics_recorder" pkg="variable_stiffness_controllers"
         type="record_bidirectional_diagnostics.py" output="screen"/>
+
+  <node if="$(arg start_tracking_gain_gui)"
+        name="bidirectional_tracking_gain_gui"
+        pkg="rqt_reconfigure"
+        type="rqt_reconfigure"
+        output="screen"/>
 
   <!-- Load only: verify sensor mount transform, sign, bias, and gains first. -->
   <node name="bidirectional_energy_flow_control_spawner"

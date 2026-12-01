@@ -1,0 +1,10 @@
+<launch>
+  <arg name="start_controller" default="false"/>
+  <arg name="log_directory" default="/tmp/grinding_circle_logs"/>
+  <node pkg="grinding_experiment" type="grinding_fake_hardware_node" name="grinding_fake_hardware" output="screen" required="true"/>
+  <include file="$(find grinding_experiment)/launch/grinding_controller.launch">
+    <arg name="limits_file" value="$(find grinding_experiment)/config/grinding_circle_simulation.yaml"/>
+    <arg name="start_controller" value="$(arg start_controller)"/>
+    <arg name="log_directory" value="$(arg log_directory)"/>
+  </include>
+</launch>

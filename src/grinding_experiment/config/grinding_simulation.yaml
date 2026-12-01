@@ -1,0 +1,27 @@
+# OFFLINE LINEAR MODEL ONLY. These values are not real-robot experiment limits.
+grinding_energy_flow_control:
+  # Legacy joint mode for existing linear-hardware regression tests.
+  cartesian_tracking_enabled: false
+  alpha_power_a_min: 0.0
+  alpha_power_b_min: 0.0
+  rho_min: 0.05
+  maximum_real_energy: 100.0
+  compensation_energy_budget: 0.0
+  spring_power_limit: 10.0
+  motion_power_limit: 5.0
+  beta_max: 20.0
+  tank_initial_energy: 0.5
+  task_stiffness: [100.0, 100.0, 100.0]
+  task_damping: [10.0, 10.0, 10.0]
+  tracking_velocity_gain: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  tracking_position_gain: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
+  tracking_integral_gain: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  nominal_orientation_stiffness: 0.0
+  nominal_orientation_damping: 0.0
+  real_orientation_stiffness: 0.0
+  real_orientation_damping: 0.0
+  trajectory_max_velocity: [0.03, 0.03, 0.03]
+  trajectory_max_acceleration: [0.1, 0.1, 0.1]
+  trajectory_max_jerk: [0.5, 0.5, 0.5]
+  safe_return_duration: 0.5
+  safe_return_settle_time: 0.05

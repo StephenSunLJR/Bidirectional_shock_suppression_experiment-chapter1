@@ -1,0 +1,13 @@
+<launch>
+  <arg name="publish_rate" default="50.0"/>
+  <arg name="start_plotjuggler" default="true"/>
+  <arg name="plotjuggler_plugin_dir"
+       default="$(eval find('plotjuggler_ros') + '/../../devel/lib/plotjuggler_ros' if '/src/' in find('plotjuggler_ros') else find('plotjuggler_ros') + '/../../lib/plotjuggler_ros')"/>
+  <node pkg="variable_stiffness_controllers" type="bidirectional_plot_monitor.py"
+        name="bidirectional_plot_monitor" output="screen">
+    <param name="publish_rate" value="$(arg publish_rate)" type="double"/>
+  </node>
+  <node if="$(arg start_plotjuggler)" pkg="plotjuggler" type="plotjuggler"
+        name="bidirectional_plotjuggler" output="screen"
+        args="--nosplash --layout $(find variable_stiffness_controllers)/config/bidirectional_plotjuggler.xml --plugin_folders $(arg plotjuggler_plugin_dir)"/>
+</launch>

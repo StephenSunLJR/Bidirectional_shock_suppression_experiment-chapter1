@@ -2,6 +2,32 @@
 cmake_minimum_required(VERSION 3.4) #cmake要求的最小版本
 project(variable_stiffness_controllers)  #项目名称
 
+# Isolated consumers can reuse the existing Ruckig API without building the
+# unrelated legacy controllers and their KDL dependencies. Default is unchanged.
+option(VARIABLE_STIFFNESS_TRAJECTORY_ONLY "Build only the existing Cartesian trajectory wrapper" OFF)
+if(VARIABLE_STIFFNESS_TRAJECTORY_ONLY)
+  find_package(catkin REQUIRED)
+  find_package(Eigen3 REQUIRED)
+  find_package(ruckig 0.19.6 CONFIG REQUIRED)
+  set(Eigen3_INCLUDE_DIRS ${EIGEN3_INCLUDE_DIRS})
+  catkin_package(INCLUDE_DIRS include LIBRARIES variable_stiffness_trajectory DEPENDS Eigen3)
+  add_library(variable_stiffness_trajectory src/ruckig_cartesian_trajectory.cpp)
+  target_compile_features(variable_stiffness_trajectory PUBLIC cxx_std_20)
+  target_include_directories(variable_stiffness_trajectory PUBLIC include)
+  target_link_libraries(variable_stiffness_trajectory PUBLIC Eigen3::Eigen ruckig::ruckig)
+  install(TARGETS variable_stiffness_trajectory
+    ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION})
+  install(FILES include/ruckig_cartesian_trajectory.h
+    DESTINATION ${CATKIN_GLOBAL_INCLUDE_DESTINATION})
+  # The reduced install must not advertise legacy plugins it does not build.
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/variable_stiffness_controllers_plugin.xml"
+    "<class_libraries/>\n")
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/variable_stiffness_controllers_plugin.xml"
+    DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
+  return()
+endif()
+
 set(CMAKE_BUILD_TYPE Release)  #设置生成的类型
 set(CMAKE_CXX_STANDARD 14)   #C++标准
 set(CMAKE_CXX_STANDARD_REQUIRED ON) #是否要求C++标准
@@ -31,17 +57,23 @@ find_package(catkin REQUIRED COMPONENTS
 # Pinocchio is optional (only needed by icvs_energy_mujoco, currently disabled)
 find_package(pinocchio QUIET)
 find_package(ruckig 0.19.6 CONFIG REQUIRED)
+get_target_property(RUCKIG_INCLUDE_DIRS ruckig::ruckig INTERFACE_INCLUDE_DIRECTORIES)
 find_package(Eigen3 REQUIRED)
 find_package(Franka 0.7.0 REQUIRED) #这个根据自己的要求改
 #添加自己定义的msg文件
 add_message_files(FILES
   compliance_robot.msg
   BidirectionalDiagnostics.msg
+  BidirectionalPlot.msg
 )
 #消息生成函数
 generate_messages(
   DEPENDENCIES
   std_msgs
+)
+
+generate_dynamic_reconfigure_options(
+  cfg/BidirectionalTrackingGains.cfg
 )
 
 #用于为catkin提供构建、生成pkg_config和CMAKE文件所需要的信息。应该是为了后面使用该包的人准备的
@@ -87,6 +119,7 @@ add_library(variable_stiffness_controllers
   src/icvs_energy.cpp
   src/bidirectional_energy_flow_control.cpp
   src/bidirectional_energy_flow_control_main.cpp
+  src/ruckig_cartesian_trajectory.cpp
   src/pure_joint_position_hold_controller.cpp
   src/interactive_control.cpp
   src/matrix_utils_for_interactive.cpp
@@ -98,6 +131,7 @@ add_library(variable_stiffness_controllers
 add_dependencies(variable_stiffness_controllers
   ${${PROJECT_NAME}_EXPORTED_TARGETS}
   ${catkin_EXPORTED_TARGETS}
+  ${PROJECT_NAME}_gencfg
   ${PROJECT_NAME}_generate_messages_cpp
   ${PROJECT_NAME}_gencpp
 )
@@ -121,6 +155,9 @@ target_include_directories(variable_stiffness_controllers SYSTEM PUBLIC
   ${EIGEN3_INCLUDE_DIRS}
   ${catkin_INCLUDE_DIRS}
 )
+target_include_directories(variable_stiffness_controllers BEFORE PUBLIC
+  ${RUCKIG_INCLUDE_DIRS}
+)
 target_include_directories(variable_stiffness_controllers PUBLIC
   include
 )
@@ -134,6 +171,7 @@ target_link_libraries(franka_model_example
 )
 
 if(CATKIN_ENABLE_TESTING)
+  catkin_add_nosetests(test/test_bidirectional_plot_monitor.py)
   catkin_add_gtest(bidirectional_energy_flow_control_test
     test/bidirectional_energy_flow_control_test.cpp
   )
@@ -142,6 +180,17 @@ if(CATKIN_ENABLE_TESTING)
       variable_stiffness_controllers
       ${catkin_LIBRARIES}
     )
+  endif()
+  catkin_add_gtest(ruckig_cartesian_trajectory_test
+    test/ruckig_cartesian_trajectory_test.cpp
+  )
+  if(TARGET ruckig_cartesian_trajectory_test)
+    target_link_libraries(ruckig_cartesian_trajectory_test
+      variable_stiffness_controllers
+      ruckig::ruckig
+      ${catkin_LIBRARIES}
+    )
+    target_compile_features(ruckig_cartesian_trajectory_test PUBLIC cxx_std_20)
   endif()
 endif()
 
@@ -171,6 +220,9 @@ catkin_install_python(
   scripts/franka_to_geometry_messages.py
   scripts/record_diagnostics.py
   scripts/record_bidirectional_diagnostics.py
+  scripts/bidirectional_plot_monitor.py
+  scripts/plot_bidirectional_history.py
+  scripts/generate_bidirectional_plotjuggler_layout.py
   scripts/analyze_exp1.py
   scripts/analyze_exp2a.py
   scripts/analyze_exp3b.py
@@ -179,6 +231,7 @@ catkin_install_python(
   scripts/force_injector.py
   scripts/analyze_exp2b.py
   scripts/safe_ctrl_c_launcher.py
+  scripts/bidirectional_target_gui.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 ## Tools

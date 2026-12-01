@@ -1,0 +1,8 @@
+prefix=/usr/local
+
+Name: variable_stiffness_controllers
+Description: Description of variable_stiffness_controllers
+Version: 0.0.0
+Cflags: -I${prefix}/include -I/usr/include/eigen3
+Libs: -L${prefix}/lib -lvariable_stiffness_trajectory
+Requires: 

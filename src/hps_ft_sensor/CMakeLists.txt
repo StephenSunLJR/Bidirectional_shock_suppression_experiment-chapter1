@@ -49,6 +49,14 @@ target_link_libraries(hps_wrench_publisher
   ${catkin_LIBRARIES}
 )
 
+if(CATKIN_ENABLE_TESTING)
+  catkin_add_nosetests(test/test_hps_gravity_identify.py)
+endif()
+
+catkin_install_python(PROGRAMS scripts/hps_gravity_identify.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
 install(TARGETS hps_sensor_driver hps_wrench_publisher
   ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
   LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}

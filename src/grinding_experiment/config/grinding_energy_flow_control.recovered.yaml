@@ -1,0 +1,101 @@
+# Production parameter template. .nan means a required experiment value has
+# not been selected. Both the loader and core reject it; simulation values
+# are supplied only by the separate fake-hardware launch.
+grinding_energy_flow_control:
+  type: grinding_experiment/GrindingEnergyFlowControl
+  arm_id: panda
+  joint_names:
+    - panda_joint1
+    - panda_joint2
+    - panda_joint3
+    - panda_joint4
+    - panda_joint5
+    - panda_joint6
+    - panda_joint7
+
+  external_wrench_source: topic
+  external_wrench_topic: /ft_sensor/wrench
+  external_wrench_frame: panda_EE
+  external_wrench_in_end_effector_frame: true
+  external_wrench_timeout: 0.02
+  external_wrench_sign: 1.0
+  require_external_wrench: true
+  # HPS shifts the full wrench to the EE origin. The adapter rotates it
+  # to panda_link0; force and moment enter the six-dimensional model.
+  target_pose_topic: target_pose
+  target_motion_topic: target_motion
+  target_pose_frame: panda_link0
+  # Targets change XYZ only; target message orientation is ignored.
+
+  trajectory_enabled: true
+  # Compatibility parameter; interpolation advances by the actual control period.
+  trajectory_control_period: 0.001
+  trajectory_max_velocity: [0.5, 0.5, 0.5]
+  trajectory_max_acceleration: [0.3, 0.3, 0.3]
+  trajectory_max_jerk: [1.0, 1.0, 1.0]
+
+  # K_0 and D_0: THREE translational diagonal entries, not six pose entries.
+  # Reference gains copied from the current bidirectional configuration.
+  task_stiffness: [500.0, 500.0, 500.0]
+  task_damping: [24.0, 24.0, 24.0]
+  # Experimental attitude gains; the activation orientation is held by both sides.
+  # These values require offline and hardware validation.
+  nominal_orientation_stiffness: 5.0
+  nominal_orientation_damping: 1.0
+  real_orientation_stiffness: 5.0
+  real_orientation_damping: 1.0
+  # Experimental six-dimensional dual-model tracking. XYZ then rotations XYZ.
+  # These values are independent of the former joint gains and are unvalidated.
+  cartesian_tracking_enabled: true
+  cartesian_tracking_velocity_gain: [2.0, 2.0, 2.0, 0.2, 0.2, 0.2]
+  cartesian_tracking_position_gain: [1000.0, 1000.0, 1000.0, 300.0, 300.0, 300.0]
+  cartesian_tracking_integral_gain: [500.0, 500.0, 500.0, 0.2, 0.2, 0.2]
+  cartesian_tracking_integral_limit: [500, 500, 500, 0.2, 0.2, 0.2]
+  # Legacy joint tracking gains below and the joint gain GUI are unused in Cartesian mode.
+  # Joint PID on q_n-q: SEVEN entries in panda_joint1..7 order.
+  tracking_velocity_gain: [2.0, 2.0, 2.0, 2.0, 1.0, 0.7, 0.5]
+  tracking_position_gain: [40.0, 40.0, 40.0, 40.0, 20.0, 12.0, 8.0]
+  tracking_integral_gain: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 0.0]
+  tracking_integral_limit: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+  tracking_gain_ramp_duration: 1.0
+
+  # Both models share startup joint reference; projection protects XYZ and orientation.
+  nullspace_stiffness: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0]
+  nullspace_damping: [0.7, 0.7, 0.7, 0.7, 0.6, 0.5, 0.4]
+  nullspace_projection_damping: 0.01
+
+  # Fixed settings selected by the experimenter; no values are claimed from
+  # the PDF. All SIX .nan values must be supplied before production loading.
+  rho_min: 0.05
+  maximum_real_energy: 0.5
+  compensation_energy_budget: 0.0
+  spring_power_limit: 0.5
+  motion_power_limit: 0.1
+  beta_max: 7.0
+  
+  tank_initial_energy: 1.0             # J
+  tank_lower_bound: 0.2                # J; crossing for one update is allowed
+  tank_upper_bound: 1.0                # J
+  damping_recovery_ratio: 1.0          # sigma in [0,1]
+  # Experimental alpha-only thresholds from the recorded free-space noise, W.
+  # Genuine low-power interaction may also fall below these thresholds.
+  alpha_power_a_min: 0.005  #A，B零漂消除
+  alpha_power_b_min: 0.003
+  # Fixed rules, not configurable alternatives:
+  # - lower-bound alpha override takes priority; alpha jumps are allowed;
+  # - K_T=0 if preview task power>=0 AND the tank is at/below its lower bound;
+  # - rho=1 is tested with candidate rho=1 energy;
+  # - no extra clamp is added to the document's rho_E formula;
+  # - negative bidirectional and parameter-change powers recharge the tank;
+  # - damping charges under S_T; upper/lower numerical clamps still apply;
+  # - thresholds apply only to the alpha decision; power accounting uses raw A/B;
+  # - no inherited alpha filter, forced-alpha mode, or lambda.
+
+  maximum_torque_step: 100.0             # Nm/update; applied by the adapter
+  absolute_torque_limit: [300.0, 300.0, 300.0, 300.0, 80.0, 80.0, 80.0]
+  safe_return_duration: 5.0
+  safe_return_position_gain: [40.0, 40.0, 40.0, 35.0, 20.0, 15.0, 10.0]
+  safe_return_velocity_gain: [8.0, 8.0, 8.0, 7.0, 5.0, 4.0, 3.0]
+  safe_return_position_tolerance: 0.02  # rad
+  safe_return_velocity_tolerance: 0.05  # rad/s
+  safe_return_settle_time: 0.5          # s

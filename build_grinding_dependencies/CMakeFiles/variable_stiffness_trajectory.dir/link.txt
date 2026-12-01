@@ -1,0 +1,1 @@
+/usr/bin/c++ -fPIC -O3 -DNDEBUG  -shared -Wl,-soname,libvariable_stiffness_trajectory.so -o /home/franka/stephensun/devel_grinding_dependencies/lib/libvariable_stiffness_trajectory.so CMakeFiles/variable_stiffness_trajectory.dir/src/ruckig_cartesian_trajectory.cpp.o  /home/franka/stephensun/ruckig_install/lib/libruckig.a 

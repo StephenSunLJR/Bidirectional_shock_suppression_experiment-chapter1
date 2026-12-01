@@ -1,0 +1,8 @@
+prefix=/home/franka/stephensun/devel_grinding_dependencies
+
+Name: variable_stiffness_controllers
+Description: Description of variable_stiffness_controllers
+Version: 0.0.0
+Cflags: -I/home/franka/stephensun/src/variable_stiffness_controllers/include -I/usr/include/eigen3
+Libs: -L${prefix}/lib -lvariable_stiffness_trajectory
+Requires: 

@@ -1,0 +1,2 @@
+- setup-file:
+    local-name: /tmp/grinding_experiment_devel/setup.sh

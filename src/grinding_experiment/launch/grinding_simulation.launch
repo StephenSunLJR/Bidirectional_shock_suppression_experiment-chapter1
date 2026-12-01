@@ -1,0 +1,16 @@
+<launch>
+  <!-- No Franka connection and no HPS device: deterministic linear fake hardware. -->
+  <arg name="start_controller" default="false"/>
+  <arg name="start_target_gui" default="false"/>
+  <arg name="start_tracking_gain_gui" default="false"/>
+  <arg name="log_directory" default="/tmp/grinding_simulation_logs"/>
+  <node pkg="grinding_experiment" type="grinding_fake_hardware_node"
+        name="grinding_fake_hardware" output="screen" required="true"/>
+  <include file="$(find grinding_experiment)/launch/grinding_controller.launch">
+    <arg name="limits_file" value="$(find grinding_experiment)/config/grinding_simulation.yaml"/>
+    <arg name="start_controller" value="$(arg start_controller)"/>
+    <arg name="start_target_gui" value="$(arg start_target_gui)"/>
+    <arg name="start_tracking_gain_gui" value="$(arg start_tracking_gain_gui)"/>
+    <arg name="log_directory" value="$(arg log_directory)"/>
+  </include>
+</launch>

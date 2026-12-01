@@ -107,10 +107,69 @@ bool BidirectionalEnergyFlowControlMain::init(
 
   model_provider_ =
       std::make_unique<FrankaModelProvider>(model_handle_.get());
+  trajectory_planner_ = std::make_unique<RuckigCartesianTrajectory>(
+      trajectory_control_period_, trajectory_max_acceleration_,
+      trajectory_max_jerk_);
   if (!algorithm_.configure(algorithm_parameters_, model_provider_.get())) {
     ROS_ERROR("BidirectionalEnergyFlowControl: invalid algorithm parameters.");
     return false;
   }
+
+  applied_tracking_velocity_gain_ =
+      algorithm_parameters_.tracking_velocity_gain.diagonal();
+  applied_tracking_position_gain_ =
+      algorithm_parameters_.tracking_position_gain.diagonal();
+  applied_tracking_integral_gain_ =
+      algorithm_parameters_.tracking_integral_gain.diagonal();
+  tracking_velocity_gain_ramp_start_ = applied_tracking_velocity_gain_;
+  tracking_position_gain_ramp_start_ = applied_tracking_position_gain_;
+  tracking_integral_gain_ramp_start_ = applied_tracking_integral_gain_;
+  target_tracking_velocity_gain_ = applied_tracking_velocity_gain_;
+  target_tracking_position_gain_ = applied_tracking_position_gain_;
+  target_tracking_integral_gain_ = applied_tracking_integral_gain_;
+  tracking_gain_ramp_elapsed_ = tracking_gain_ramp_duration_;
+
+  TrackingGainCommand initial_gain_command;
+  initial_gain_command.velocity = applied_tracking_velocity_gain_;
+  initial_gain_command.position = applied_tracking_position_gain_;
+  initial_gain_command.integral = applied_tracking_integral_gain_;
+  initial_gain_command.ramp_duration = tracking_gain_ramp_duration_;
+  initial_gain_command.sequence =
+      tracking_gain_sequence_counter_.fetch_add(1,
+                                                 std::memory_order_relaxed) +
+      1;
+  tracking_gain_buffer_.writeFromNonRT(initial_gain_command);
+  active_tracking_gain_sequence_ = initial_gain_command.sequence;
+
+  tracking_gain_node_handle_ = ros::NodeHandle(node_handle, "tracking_gains");
+  tracking_gain_server_ = std::make_unique<dynamic_reconfigure::Server<
+      BidirectionalTrackingGainsConfig>>(tracking_gain_node_handle_);
+  BidirectionalTrackingGainsConfig gain_config;
+  gain_config.velocity_gain_x = applied_tracking_velocity_gain_[0];
+  gain_config.velocity_gain_y = applied_tracking_velocity_gain_[1];
+  gain_config.velocity_gain_z = applied_tracking_velocity_gain_[2];
+  gain_config.velocity_gain_rx = applied_tracking_velocity_gain_[3];
+  gain_config.velocity_gain_ry = applied_tracking_velocity_gain_[4];
+  gain_config.velocity_gain_rz = applied_tracking_velocity_gain_[5];
+  gain_config.position_gain_x = applied_tracking_position_gain_[0];
+  gain_config.position_gain_y = applied_tracking_position_gain_[1];
+  gain_config.position_gain_z = applied_tracking_position_gain_[2];
+  gain_config.position_gain_rx = applied_tracking_position_gain_[3];
+  gain_config.position_gain_ry = applied_tracking_position_gain_[4];
+  gain_config.position_gain_rz = applied_tracking_position_gain_[5];
+  gain_config.integral_gain_x = applied_tracking_integral_gain_[0];
+  gain_config.integral_gain_y = applied_tracking_integral_gain_[1];
+  gain_config.integral_gain_z = applied_tracking_integral_gain_[2];
+  gain_config.integral_gain_rx = applied_tracking_integral_gain_[3];
+  gain_config.integral_gain_ry = applied_tracking_integral_gain_[4];
+  gain_config.integral_gain_rz = applied_tracking_integral_gain_[5];
+  gain_config.gain_ramp_duration = tracking_gain_ramp_duration_;
+  gain_config.reset_integral = false;
+  tracking_gain_server_->updateConfig(gain_config);
+  tracking_gain_server_->setCallback(
+      [this](BidirectionalTrackingGainsConfig& config, uint32_t level) {
+        trackingGainsCallback(config, level);
+      });
 
   diagnostics_publisher_ = std::make_unique<realtime_tools::RealtimePublisher<BidirectionalDiagnostics>>(
       node_handle, "diagnostics", 100);
@@ -160,8 +219,15 @@ void BidirectionalEnergyFlowControlMain::starting(const ros::Time& time) {
   TargetSample target_sample;
   target_sample.target = initial_target;
   target_sample.stamp = time;
+  target_sample.sequence =
+      target_sequence_counter_.fetch_add(1, std::memory_order_relaxed) + 1;
   target_sample.valid = true;
   target_buffer_.writeFromNonRT(target_sample);
+  active_target_sequence_ = target_sample.sequence;
+  trajectory_point_.position = initial_target.position;
+  trajectory_point_.velocity.setZero();
+  trajectory_point_.acceleration.setZero();
+  trajectory_orientation_ = initial_target.orientation;
   algorithm_initialized_ = algorithm_.initialize(input, initial_target);
   if (!algorithm_initialized_) {
     ROS_ERROR("BidirectionalEnergyFlowControl: algorithm initialization failed.");
@@ -178,6 +244,13 @@ void BidirectionalEnergyFlowControlMain::update(
   if (safe_stop_requested_.load(std::memory_order_acquire)) {
     updateSafeReturn(robot_state, time, period, previous_torque);
     publishDiagnostics(time, period, robot_state, external_wrench_buffer_.readFromRT(), 5, false);
+    return;
+  }
+
+  if (!updateTrackingGains(period.toSec())) {
+    writeTorqueCommand(previous_torque);
+    publishDiagnostics(time, period, robot_state,
+                       external_wrench_buffer_.readFromRT(), 2, false);
     return;
   }
 
@@ -206,8 +279,54 @@ void BidirectionalEnergyFlowControlMain::update(
     return;
   }
 
-  const ControlOutput output = algorithm_.computeControl(
-      input, target_sample->target, period.toSec());
+  ControlTarget cycle_target = target_sample->target;
+  if (trajectory_enabled_) {
+    if (target_sample->sequence != active_target_sequence_) {
+      std::string error;
+      if (!trajectory_planner_->start(
+              trajectory_point_, target_sample->target.position,
+              trajectory_max_velocity_, &error)) {
+        ROS_ERROR_STREAM_THROTTLE(
+            1.0, "BidirectionalEnergyFlowControl: trajectory rejected: "
+                     << error);
+        writeTorqueCommand(previous_torque);
+        publishDiagnostics(time, period, robot_state, wrench_sample, 3, false);
+        return;
+      }
+      active_target_sequence_ = target_sample->sequence;
+    }
+    if (trajectory_planner_->active()) {
+      bool finished = false;
+      if (!trajectory_planner_->update(&trajectory_point_, &finished)) {
+        ROS_ERROR_THROTTLE(
+            1.0, "BidirectionalEnergyFlowControl: Ruckig update failed.");
+        writeTorqueCommand(previous_torque);
+        publishDiagnostics(time, period, robot_state, wrench_sample, 3, false);
+        return;
+      }
+      cycle_target.position = trajectory_point_.position;
+      cycle_target.velocity.head<3>() = trajectory_point_.velocity;
+      cycle_target.acceleration.head<3>() = trajectory_point_.acceleration;
+    } else {
+      trajectory_point_.position = target_sample->target.position;
+      trajectory_point_.velocity.setZero();
+      trajectory_point_.acceleration.setZero();
+    }
+    // Translation-only planning: keep the orientation captured at controller
+    // startup. A UI goal is never allowed to introduce an unplanned attitude
+    // step into the torque controller.
+    cycle_target.orientation = trajectory_orientation_;
+    cycle_target.position = trajectory_point_.position;
+    cycle_target.velocity.head<3>() = trajectory_point_.velocity;
+    cycle_target.acceleration.head<3>() = trajectory_point_.acceleration;
+  } else {
+    trajectory_point_.position = cycle_target.position;
+    trajectory_point_.velocity.setZero();
+    trajectory_point_.acceleration.setZero();
+  }
+
+  const ControlOutput output =
+      algorithm_.computeControl(input, cycle_target, period.toSec());
   if (!output.valid) {
     writeTorqueCommand(previous_torque);
     publishDiagnostics(time, period, robot_state, wrench_sample, 4, false);
@@ -248,6 +367,13 @@ bool BidirectionalEnergyFlowControlMain::loadParameters(
                     external_wrench_sign_);
   node_handle.param("require_external_wrench", require_external_wrench_,
                     require_external_wrench_);
+  node_handle.param("trajectory_enabled", trajectory_enabled_,
+                    trajectory_enabled_);
+  node_handle.param("trajectory_control_period", trajectory_control_period_,
+                    trajectory_control_period_);
+  node_handle.param("tracking_gain_ramp_duration",
+                    tracking_gain_ramp_duration_,
+                    tracking_gain_ramp_duration_);
   node_handle.param("maximum_torque_step", maximum_torque_step_,
                     maximum_torque_step_);
   node_handle.param("lambda", algorithm_parameters_.inertia_scale, 1.0);
@@ -257,25 +383,40 @@ bool BidirectionalEnergyFlowControlMain::loadParameters(
                     algorithm_parameters_.tank_lower_bound, 0.1);
   node_handle.param("tank_upper_bound",
                     algorithm_parameters_.tank_upper_bound, 1.0);
+  node_handle.param("filter_external_power",
+                    algorithm_parameters_.filter_external_power, true);
+  node_handle.param("external_power_deadband",
+                    algorithm_parameters_.external_power_deadband, 0.0);
   node_handle.param("filter_alpha", algorithm_parameters_.filter_alpha, false);
   node_handle.param("alpha_filter_cutoff",
                     algorithm_parameters_.alpha_filter_cutoff, 20.0);
+  node_handle.param("force_alpha_enabled",
+                    algorithm_parameters_.force_alpha_enabled, false);
+  node_handle.param("forced_alpha", algorithm_parameters_.forced_alpha, 0.0);
 
   std::vector<double> stiffness, damping, k_gamma, k_p, k_i;
+  std::vector<double> trajectory_velocity, trajectory_acceleration,
+      trajectory_jerk;
   std::vector<double> nullspace_stiffness, nullspace_damping;
   std::vector<double> integral_limit, torque_limit;
   std::vector<double> return_kp, return_kd;
   if (!readDiagonal(node_handle, "task_stiffness", 6, &stiffness) ||
       !readDiagonal(node_handle, "task_damping", 6, &damping) ||
-      !readDiagonal(node_handle, "tracking_velocity_gain", 7, &k_gamma) ||
-      !readDiagonal(node_handle, "tracking_position_gain", 7, &k_p) ||
-      !readDiagonal(node_handle, "tracking_integral_gain", 7, &k_i) ||
-      !readDiagonal(node_handle, "tracking_integral_limit", 7,
+      !readDiagonal(node_handle, "tracking_velocity_gain", 6, &k_gamma) ||
+      !readDiagonal(node_handle, "tracking_position_gain", 6, &k_p) ||
+      !readDiagonal(node_handle, "tracking_integral_gain", 6, &k_i) ||
+      !readDiagonal(node_handle, "tracking_integral_limit", 6,
                     &integral_limit) ||
       !readDiagonal(node_handle, "nullspace_stiffness", 7,
                     &nullspace_stiffness) ||
       !readDiagonal(node_handle, "nullspace_damping", 7,
                     &nullspace_damping) ||
+      !readDiagonal(node_handle, "trajectory_max_velocity", 3,
+                    &trajectory_velocity) ||
+      !readDiagonal(node_handle, "trajectory_max_acceleration", 3,
+                    &trajectory_acceleration) ||
+      !readDiagonal(node_handle, "trajectory_max_jerk", 3,
+                    &trajectory_jerk) ||
       !readDiagonal(node_handle, "absolute_torque_limit", 7, &torque_limit) ||
       !readDiagonal(node_handle, "safe_return_position_gain", 7, &return_kp) ||
       !readDiagonal(node_handle, "safe_return_velocity_gain", 7, &return_kd)) {
@@ -285,17 +426,22 @@ bool BidirectionalEnergyFlowControlMain::loadParameters(
   for (std::size_t i = 0; i < 6; ++i) {
     algorithm_parameters_.task_stiffness(i, i) = stiffness[i];
     algorithm_parameters_.task_damping(i, i) = damping[i];
-  }
-  for (std::size_t i = 0; i < 7; ++i) {
     algorithm_parameters_.tracking_velocity_gain(i, i) = k_gamma[i];
     algorithm_parameters_.tracking_position_gain(i, i) = k_p[i];
     algorithm_parameters_.tracking_integral_gain(i, i) = k_i[i];
     algorithm_parameters_.tracking_integral_limit[i] = integral_limit[i];
+  }
+  for (std::size_t i = 0; i < 7; ++i) {
     algorithm_parameters_.nullspace_stiffness(i, i) = nullspace_stiffness[i];
     algorithm_parameters_.nullspace_damping(i, i) = nullspace_damping[i];
     absolute_torque_limit_[i] = std::abs(torque_limit[i]);
     safe_return_position_gain_[i] = return_kp[i];
     safe_return_velocity_gain_[i] = return_kd[i];
+  }
+  for (std::size_t i = 0; i < 3; ++i) {
+    trajectory_max_velocity_[i] = trajectory_velocity[i];
+    trajectory_max_acceleration_[i] = trajectory_acceleration[i];
+    trajectory_max_jerk_[i] = trajectory_jerk[i];
   }
   node_handle.param("safe_return_duration", safe_return_duration_,
                     safe_return_duration_);
@@ -311,7 +457,12 @@ bool BidirectionalEnergyFlowControlMain::loadParameters(
                     safe_return_settle_time_);
   return external_wrench_timeout_ > 0.0 &&
          std::abs(external_wrench_sign_) > 0.0 &&
-         maximum_torque_step_ > 0.0 && safe_return_duration_ > 0.0 &&
+         maximum_torque_step_ > 0.0 && trajectory_control_period_ > 0.0 &&
+         tracking_gain_ramp_duration_ > 0.0 &&
+         (trajectory_max_velocity_.array() > 0.0).all() &&
+         (trajectory_max_acceleration_.array() > 0.0).all() &&
+         (trajectory_max_jerk_.array() > 0.0).all() &&
+         safe_return_duration_ > 0.0 &&
          safe_return_position_tolerance_ > 0.0 &&
          safe_return_velocity_tolerance_ > 0.0 &&
          safe_return_settle_time_ >= 0.0 &&
@@ -497,11 +648,39 @@ void BidirectionalEnergyFlowControlMain::publishDiagnostics(
   msg.publish_drops = diagnostics_drops_;
   msg.status = status;
   msg.period = period.toSec();
+  msg.trajectory_active = trajectory_planner_ && trajectory_planner_->active();
+  for (std::size_t i = 0; i < 3; ++i) {
+    msg.trajectory_position[i] = trajectory_point_.position[i];
+    msg.trajectory_velocity[i] = trajectory_point_.velocity[i];
+    msg.trajectory_acceleration[i] = trajectory_point_.acceleration[i];
+  }
   msg.wrench_valid = wrench && wrench->valid;
   msg.wrench_age = msg.wrench_valid ? (time - wrench->stamp).toSec() : -1.0;
   msg.wrench_fresh = msg.wrench_valid && msg.wrench_age <= external_wrench_timeout_;
   msg.diagnostics_valid = diagnostics_valid;
   const auto& d = algorithm_.diagnostics();
+  for (std::size_t i = 0; i < 3; ++i) {
+    msg.p[i] = d.actual_position[i];
+    msg.dp[i] = d.actual_linear_velocity[i];
+    msg.p_des[i] = trajectory_point_.position[i];
+    msg.dp_des[i] = trajectory_point_.velocity[i];
+    msg.p_n[i] = d.nominal_position[i];
+    msg.dp_n[i] = d.nominal_linear_velocity[i];
+    msg.p_des_minus_p_n[i] =
+        trajectory_point_.position[i] - d.nominal_position[i];
+    msg.p_des_minus_p[i] =
+        trajectory_point_.position[i] - d.actual_position[i];
+    msg.p_n_minus_p[i] = d.nominal_position[i] - d.actual_position[i];
+  }
+  for (std::size_t i = 0; i < 6; ++i) {
+    msg.tracking_velocity_gain[i] = applied_tracking_velocity_gain_[i];
+    msg.tracking_position_gain[i] = applied_tracking_position_gain_[i];
+    msg.tracking_integral_gain[i] = applied_tracking_integral_gain_[i];
+    msg.cartesian_tracking_error[i] = d.cartesian_tracking_error[i];
+    msg.cartesian_tracking_velocity_error[i] = d.cartesian_tracking_velocity_error[i];
+    msg.cartesian_tracking_integral[i] = d.cartesian_tracking_integral[i];
+    msg.cartesian_compensation_wrench[i] = d.cartesian_compensation_wrench[i];
+  }
   for (std::size_t i = 0; i < 7; ++i) {
     msg.q[i] = state.q[i]; msg.dq[i] = state.dq[i];
     msg.measured_torque[i] = state.tau_J[i];
@@ -517,12 +696,17 @@ void BidirectionalEnergyFlowControlMain::publishDiagnostics(
     msg.compensation_torque[i] = d.compensation_torque[i];
     msg.auxiliary_torque[i] = d.auxiliary_torque[i];
     msg.bidirectional_torque[i] = d.bidirectional_torque[i];
+    msg.nominal_bidirectional_torque_applied[i] = d.nominal_bidirectional_torque_applied[i];
     msg.nullspace_torque[i] = d.nullspace_torque[i];
+    msg.nominal_nullspace_torque[i] = d.nominal_nullspace_torque[i];
   }
   for (std::size_t i = 0; i < 6; ++i) {
     msg.wrench[i] = msg.wrench_valid ? wrench->wrench[i] : 0.0;
     msg.real_task_error[i] = d.real_task_error[i];
     msg.nominal_task_error[i] = d.nominal_task_error[i];
+    msg.nullspace_task_leakage[i] = d.nullspace_task_leakage[i];
+    msg.nominal_nullspace_task_leakage[i] =
+        d.nominal_nullspace_task_leakage[i];
   }
   msg.alpha_raw = d.alpha_raw; msg.alpha = d.alpha; msg.alpha_dot = d.alpha_dot;
   msg.nominal_storage = d.nominal_storage;
@@ -579,8 +763,79 @@ void BidirectionalEnergyFlowControlMain::targetPoseCallback(
                    sample.target.orientation.coeffs().allFinite();
   }
   if (sample.valid) {
+    sample.sequence =
+        target_sequence_counter_.fetch_add(1, std::memory_order_relaxed) + 1;
     target_buffer_.writeFromNonRT(sample);
   }
+}
+
+void BidirectionalEnergyFlowControlMain::trackingGainsCallback(
+    BidirectionalTrackingGainsConfig& config, uint32_t /*level*/) {
+  TrackingGainCommand command;
+  command.velocity << config.velocity_gain_x, config.velocity_gain_y, config.velocity_gain_z, config.velocity_gain_rx, config.velocity_gain_ry, config.velocity_gain_rz;
+  command.position << config.position_gain_x, config.position_gain_y, config.position_gain_z, config.position_gain_rx, config.position_gain_ry, config.position_gain_rz;
+  command.integral << config.integral_gain_x, config.integral_gain_y, config.integral_gain_z, config.integral_gain_rx, config.integral_gain_ry, config.integral_gain_rz;
+  command.ramp_duration = config.gain_ramp_duration;
+  command.reset_integral = config.reset_integral;
+  command.sequence =
+      tracking_gain_sequence_counter_.fetch_add(
+          1, std::memory_order_relaxed) +
+      1;
+  tracking_gain_buffer_.writeFromNonRT(command);
+
+  // A checked box produces one reset command and is then cleared in the UI.
+  config.reset_integral = false;
+}
+
+bool BidirectionalEnergyFlowControlMain::updateTrackingGains(double period) {
+  if (!std::isfinite(period) || period <= 0.0) {
+    return false;
+  }
+  const TrackingGainCommand* command = tracking_gain_buffer_.readFromRT();
+  if (command != nullptr &&
+      command->sequence != active_tracking_gain_sequence_) {
+    if (!command->velocity.allFinite() || !command->position.allFinite() ||
+        !command->integral.allFinite() ||
+        (command->velocity.array() < 0.0).any() ||
+        (command->position.array() < 0.0).any() ||
+        (command->integral.array() < 0.0).any() ||
+        !std::isfinite(command->ramp_duration) ||
+        command->ramp_duration <= 0.0) {
+      return false;
+    }
+    tracking_velocity_gain_ramp_start_ = applied_tracking_velocity_gain_;
+    tracking_position_gain_ramp_start_ = applied_tracking_position_gain_;
+    tracking_integral_gain_ramp_start_ = applied_tracking_integral_gain_;
+    target_tracking_velocity_gain_ = command->velocity;
+    target_tracking_position_gain_ = command->position;
+    target_tracking_integral_gain_ = command->integral;
+    tracking_gain_ramp_duration_ = command->ramp_duration;
+    tracking_gain_ramp_elapsed_ = 0.0;
+    active_tracking_gain_sequence_ = command->sequence;
+    if (command->reset_integral) {
+      algorithm_.resetTrackingIntegral();
+    }
+  }
+
+  tracking_gain_ramp_elapsed_ = std::min(
+      tracking_gain_ramp_duration_, tracking_gain_ramp_elapsed_ + period);
+  const double blend =
+      tracking_gain_ramp_elapsed_ / tracking_gain_ramp_duration_;
+  applied_tracking_velocity_gain_ =
+      tracking_velocity_gain_ramp_start_ +
+      blend * (target_tracking_velocity_gain_ -
+               tracking_velocity_gain_ramp_start_);
+  applied_tracking_position_gain_ =
+      tracking_position_gain_ramp_start_ +
+      blend * (target_tracking_position_gain_ -
+               tracking_position_gain_ramp_start_);
+  applied_tracking_integral_gain_ =
+      tracking_integral_gain_ramp_start_ +
+      blend * (target_tracking_integral_gain_ -
+               tracking_integral_gain_ramp_start_);
+  return algorithm_.setTrackingGains(applied_tracking_velocity_gain_,
+                                     applied_tracking_position_gain_,
+                                     applied_tracking_integral_gain_);
 }
 
 }  // namespace variable_stiffness_controllers

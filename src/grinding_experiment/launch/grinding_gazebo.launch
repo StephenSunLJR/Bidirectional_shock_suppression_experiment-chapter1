@@ -1,0 +1,75 @@
+<launch>
+  <!-- Panda Gazebo hardware exposes the same Franka interfaces consumed by Main. -->
+  <arg name="headless" default="false"/>
+  <arg name="arm_id" default="panda"/>
+  <arg name="paused" default="false"/>
+  <arg name="start_controller" default="false"/>
+  <arg name="start_target_gui" default="true"/>
+  <arg name="start_gain_gui" default="true"/>
+  <arg name="start_plotjuggler" default="true"/>
+  <!-- ROS apt packages live in share/, catkin source overlays live in src/. -->
+  <arg name="plotjuggler_plugin_dir"
+       default="$(eval find('plotjuggler_ros') + '/../../devel/lib/plotjuggler_ros' if '/src/' in find('plotjuggler_ros') else find('plotjuggler_ros') + '/../../lib/plotjuggler_ros')"/>
+  <arg name="record_diagnostics" default="true"/>
+  <!-- Block center: its 0.20 m height puts the bottom at the z=0 ground plane. -->
+  <arg name="block_x" default="0.55"/>
+  <arg name="block_y" default="0.0"/>
+  <arg name="block_z" default="0.10"/>
+  <arg name="log_directory" default="$(env HOME)/.ros/grinding_gazebo_logs"/>
+  <!-- Accepted for older launch commands; the FT Gazebo plugin is gone. -->
+  <arg name="gazebo_plugin_path" default=""/>
+  <arg name="unpause" value="$(eval '' if arg('paused') else '-unpause')"/>
+
+  <!-- Always spawn paused; spawn_model releases physics after initial joints are set. -->
+  <param name="/use_sim_time" value="true"/>
+  <node name="gazebo" pkg="gazebo_ros" type="gzserver"
+        args="-u -e ode worlds/empty.world" output="screen" required="true">
+    <env name="GAZEBO_MODEL_PATH"
+         value="$(find grinding_experiment)/..:$(optenv GAZEBO_MODEL_PATH)"/>
+  </node>
+  <node unless="$(arg headless)" name="gazebo_gui" pkg="gazebo_ros" type="gzclient" output="screen">
+    <env name="GAZEBO_MODEL_PATH"
+         value="$(find grinding_experiment)/..:$(optenv GAZEBO_MODEL_PATH)"/>
+  </node>
+  <param name="robot_description" command="xacro $(find grinding_experiment)/urdf/panda_grinding.urdf.xacro gazebo:=true hand:=false arm_id:=$(arg arm_id)"/>
+  <rosparam file="$(find franka_gazebo)/config/franka_hw_sim.yaml" subst_value="true"/>
+  <rosparam file="$(find franka_gazebo)/config/sim_controllers.yaml" subst_value="true"/>
+  <!-- FrankaModel kEndEffector refers to the tool's +Z contact point. -->
+  <param name="F_T_NE" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>
+  <param name="NE_T_EE" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.115 1"/>
+  <param name="m_ee" value="0.25"/>
+  <param name="I_ee" value="0.00055 0 0 0 0.00055 0 0 0 0.00035"/>
+  <param name="F_x_Cee" value="0 0 0.06"/>
+
+  <node pkg="gazebo_ros" type="spawn_model" name="panda_grinding_spawner"
+        args="-param robot_description -urdf -model panda -J panda_joint1 0 -J panda_joint2 -0.785398163 -J panda_joint3 0 -J panda_joint4 -2.35619449 -J panda_joint5 0 -J panda_joint6 1.57079632679 -J panda_joint7 0.785398163397 $(arg unpause)" output="screen"/>
+  <node pkg="gazebo_ros" type="spawn_model" name="grinding_block_spawner"
+        args="-file $(find grinding_experiment)/worlds/contact_block.sdf -sdf -model grinding_contact_block -x $(arg block_x) -y $(arg block_y) -z $(arg block_z)" output="screen"/>
+  <node pkg="controller_manager" type="spawner" name="franka_state_spawner"
+        args="franka_state_controller" output="screen"/>
+  <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher"/>
+  <node pkg="joint_state_publisher" type="joint_state_publisher" name="joint_state_publisher">
+    <rosparam param="source_list">[franka_state_controller/joint_states]</rosparam>
+    <param name="rate" value="30"/>
+  </node>
+  <node pkg="grinding_experiment" type="grinding_plot_monitor.py"
+        name="grinding_plot_monitor" output="screen">
+    <param name="publish_rate" value="50.0"/>
+  </node>
+  <node if="$(eval arg('start_plotjuggler') and not arg('headless'))"
+        pkg="plotjuggler" type="plotjuggler" name="grinding_plotjuggler"
+        args="--nosplash --layout $(find grinding_experiment)/config/grinding_plotjuggler.xml --plugin_folders $(arg plotjuggler_plugin_dir)"
+        output="screen"/>
+
+  <include file="$(find grinding_experiment)/launch/grinding_controller.launch">
+    <arg name="arm_id" value="$(arg arm_id)"/>
+    <arg name="limits_file" value="$(find grinding_experiment)/config/grinding_gazebo.yaml"/>
+    <arg name="start_controller" value="$(arg start_controller)"/>
+    <arg name="start_target_gui" value="$(arg start_target_gui)"/>
+    <arg name="record_diagnostics" value="$(arg record_diagnostics)"/>
+    <arg name="log_directory" value="$(arg log_directory)"/>
+  </include>
+  <node if="$(eval arg('start_gain_gui') and not arg('headless'))"
+        pkg="grinding_experiment" type="grinding_gain_gui.py"
+        name="grinding_gain_gui" output="screen"/>
+</launch>

@@ -1,0 +1,8 @@
+# Overlay for the independent circular trajectory plugin. Base gains and safety
+# settings are read from grinding_energy_flow_control.yaml without changing it.
+grinding_energy_flow_control:
+  type: grinding_experiment/GrindingCircleController
+  circle_radius: 0.1           # m
+  circle_speed: 0.05           # m/s during the constant-speed phase
+  circle_turns: 15
+  circle_ramp_duration: 2.0   # s for each quintic angular-speed ramp

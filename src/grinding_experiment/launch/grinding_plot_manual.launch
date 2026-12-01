@@ -1,0 +1,12 @@
+<launch>
+  <!-- Open the full layout without automatically restoring a ROS stream. -->
+  <arg name="publish_rate" default="50.0"/>
+  <arg name="plotjuggler_plugin_dir"
+       default="$(eval find('plotjuggler_ros') + '/../../devel/lib/plotjuggler_ros' if '/src/' in find('plotjuggler_ros') else find('plotjuggler_ros') + '/../../lib/plotjuggler_ros')"/>
+  <node pkg="grinding_experiment" type="grinding_plot_full_monitor.py"
+        name="grinding_plot_full_monitor" output="screen">
+    <param name="publish_rate" value="$(arg publish_rate)" type="double"/>
+  </node>
+  <node pkg="plotjuggler" type="plotjuggler" name="grinding_plot_manual_juggler" output="screen"
+        args="--nosplash --layout $(find grinding_experiment)/config/grinding_plotjuggler_full_manual.xml --plugin_folders $(arg plotjuggler_plugin_dir)"/>
+</launch>

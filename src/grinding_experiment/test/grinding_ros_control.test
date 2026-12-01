@@ -1,0 +1,6 @@
+<launch>
+  <rosparam command="load" file="$(find grinding_experiment)/config/grinding_energy_flow_control.yaml"/>
+  <rosparam command="load" file="$(find grinding_experiment)/config/grinding_simulation.yaml"/>
+  <test pkg="grinding_experiment" type="grinding_ros_control_test"
+        name="grinding_ros_control_test" test-name="grinding_ros_control" time-limit="60"/>
+</launch>

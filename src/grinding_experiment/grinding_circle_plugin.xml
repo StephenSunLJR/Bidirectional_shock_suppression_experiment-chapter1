@@ -1,0 +1,7 @@
+<library path="lib/libgrinding_circle_controller">
+  <class name="grinding_experiment/GrindingCircleController"
+         type="grinding_experiment::GrindingCircleControllerMain"
+         base_class_type="controller_interface::ControllerBase">
+    <description>Independent circular trajectory adapter using the unchanged Grinding control core.</description>
+  </class>
+</library>

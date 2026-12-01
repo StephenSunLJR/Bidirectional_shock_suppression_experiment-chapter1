@@ -1,0 +1,34 @@
+\subsubsection parameters ROS parameters
+
+Reads and maintains the following parameters on the ROS server
+
+- \b "~velocity_gain_j1" : \b [double] Joint 1 K_gamma min: 0.0, default: 10.0, max: 500.0
+- \b "~velocity_gain_j2" : \b [double] Joint 2 K_gamma min: 0.0, default: 10.0, max: 500.0
+- \b "~velocity_gain_j3" : \b [double] Joint 3 K_gamma min: 0.0, default: 10.0, max: 500.0
+- \b "~velocity_gain_j4" : \b [double] Joint 4 K_gamma min: 0.0, default: 10.0, max: 500.0
+- \b "~velocity_gain_j5" : \b [double] Joint 5 K_gamma min: 0.0, default: 10.0, max: 500.0
+- \b "~velocity_gain_j6" : \b [double] Joint 6 K_gamma min: 0.0, default: 10.0, max: 500.0
+- \b "~velocity_gain_j7" : \b [double] Joint 7 K_gamma min: 0.0, default: 10.0, max: 500.0
+- \b "~position_gain_j1" : \b [double] Joint 1 K_p min: 0.0, default: 10.0, max: 500.0
+- \b "~position_gain_j2" : \b [double] Joint 2 K_p min: 0.0, default: 10.0, max: 500.0
+- \b "~position_gain_j3" : \b [double] Joint 3 K_p min: 0.0, default: 10.0, max: 500.0
+- \b "~position_gain_j4" : \b [double] Joint 4 K_p min: 0.0, default: 10.0, max: 500.0
+- \b "~position_gain_j5" : \b [double] Joint 5 K_p min: 0.0, default: 10.0, max: 500.0
+- \b "~position_gain_j6" : \b [double] Joint 6 K_p min: 0.0, default: 10.0, max: 500.0
+- \b "~position_gain_j7" : \b [double] Joint 7 K_p min: 0.0, default: 10.0, max: 500.0
+- \b "~integral_gain_j1" : \b [double] Joint 1 K_i min: 0.0, default: 0.0, max: 200.0
+- \b "~integral_gain_j2" : \b [double] Joint 2 K_i min: 0.0, default: 0.0, max: 200.0
+- \b "~integral_gain_j3" : \b [double] Joint 3 K_i min: 0.0, default: 0.0, max: 200.0
+- \b "~integral_gain_j4" : \b [double] Joint 4 K_i min: 0.0, default: 0.0, max: 200.0
+- \b "~integral_gain_j5" : \b [double] Joint 5 K_i min: 0.0, default: 0.0, max: 200.0
+- \b "~integral_gain_j6" : \b [double] Joint 6 K_i min: 0.0, default: 0.0, max: 200.0
+- \b "~integral_gain_j7" : \b [double] Joint 7 K_i min: 0.0, default: 0.0, max: 200.0
+- \b "~task_stiffness_x" : \b [double] Cartesian K_0 X [N/m] min: 0.0, default: 100.0, max: 2000.0
+- \b "~task_damping_x" : \b [double] Cartesian D_0 X [Ns/m] min: 0.0, default: 12.0, max: 500.0
+- \b "~task_stiffness_y" : \b [double] Cartesian K_0 Y [N/m] min: 0.0, default: 100.0, max: 2000.0
+- \b "~task_damping_y" : \b [double] Cartesian D_0 Y [Ns/m] min: 0.0, default: 12.0, max: 500.0
+- \b "~task_stiffness_z" : \b [double] Cartesian K_0 Z [N/m] min: 0.0, default: 100.0, max: 2000.0
+- \b "~task_damping_z" : \b [double] Cartesian D_0 Z [Ns/m] min: 0.0, default: 12.0, max: 500.0
+- \b "~gain_ramp_duration" : \b [double] Gain transition duration in seconds min: 0.01, default: 1.0, max: 10.0
+- \b "~reset_integral" : \b [bool] One-shot reset of the tracking integral min: False, default: False, max: True
+

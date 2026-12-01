@@ -1,0 +1,29 @@
+<launch>
+  <arg name="arm_id" default="panda"/>
+  <arg name="config_file" default="$(find grinding_experiment)/config/grinding_energy_flow_control.yaml"/>
+  <arg name="limits_file" default=""/>
+  <arg name="start_controller" default="false"/>
+  <arg name="start_target_gui" default="false"/>
+  <arg name="start_tracking_gain_gui" default="false"/>
+  <arg name="record_diagnostics" default="true"/>
+  <arg name="log_directory" default="$(env HOME)/.ros/grinding_logs"/>
+  <rosparam command="load" file="$(arg config_file)"/>
+  <rosparam if="$(eval arg('limits_file') != '')" command="load" file="$(arg limits_file)"/>
+  <param name="grinding_energy_flow_control/arm_id" value="$(arg arm_id)"/>
+  <rosparam param="grinding_energy_flow_control/joint_names" subst_value="true">
+    [$(arg arm_id)_joint1, $(arg arm_id)_joint2, $(arg arm_id)_joint3,
+     $(arg arm_id)_joint4, $(arg arm_id)_joint5, $(arg arm_id)_joint6, $(arg arm_id)_joint7]
+  </rosparam>
+  <node if="$(arg record_diagnostics)" pkg="grinding_experiment" type="record_grinding_diagnostics.py"
+        name="grinding_diagnostics_recorder" output="screen">
+    <param name="directory" value="$(arg log_directory)"/>
+  </node>
+  <node if="$(arg start_target_gui)" pkg="grinding_experiment" type="grinding_target_gui.py"
+        name="grinding_target_gui" output="screen"/>
+  <node if="$(arg start_tracking_gain_gui)" pkg="rqt_reconfigure" type="rqt_reconfigure"
+        name="grinding_tracking_gain_gui" output="screen"/>
+  <node unless="$(arg start_controller)" pkg="controller_manager" type="spawner"
+        name="grinding_controller_spawner" args="--stopped grinding_energy_flow_control" output="screen"/>
+  <node if="$(arg start_controller)" pkg="controller_manager" type="spawner"
+        name="grinding_controller_spawner" args="grinding_energy_flow_control" output="screen"/>
+</launch>

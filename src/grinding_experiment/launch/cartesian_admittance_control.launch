@@ -1,0 +1,23 @@
+<launch>
+  <!-- Same controller namespace and target interfaces as Grinding; do not start both. -->
+  <arg name="robot_ip" default="172.16.0.2"/>
+  <arg name="arm_id" default="panda"/>
+  <arg name="load_gripper" default="false"/>
+  <arg name="start_ft_sensor" default="false"/>
+  <arg name="start_controller" default="false"/>
+  <arg name="start_target_gui" default="false"/>
+  <arg name="record_diagnostics" default="true"/>
+  <arg name="log_directory" default="$(env HOME)/.ros/cartesian_admittance_logs"/>
+  <include file="$(find grinding_experiment)/launch/grinding_energy_flow_control.launch">
+    <arg name="robot_ip" value="$(arg robot_ip)"/>
+    <arg name="robot" value="$(arg arm_id)"/>
+    <arg name="arm_id" value="$(arg arm_id)"/>
+    <arg name="load_gripper" value="$(arg load_gripper)"/>
+    <arg name="start_ft_sensor" value="$(arg start_ft_sensor)"/>
+    <arg name="start_controller" value="$(arg start_controller)"/>
+    <arg name="start_target_gui" value="$(arg start_target_gui)"/>
+    <arg name="record_diagnostics" value="$(arg record_diagnostics)"/>
+    <arg name="log_directory" value="$(arg log_directory)"/>
+    <arg name="limits_file" value="$(find grinding_experiment)/config/cartesian_admittance_control.yaml"/>
+  </include>
+</launch>

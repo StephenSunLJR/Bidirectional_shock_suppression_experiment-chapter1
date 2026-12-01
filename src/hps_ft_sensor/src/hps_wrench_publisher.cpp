@@ -107,8 +107,10 @@ class HpsWrenchPublisher {
  private:
   void publishOnce() {
     double raw_data[6]{};
-    if (sensor_.get_ftData(raw_data) != HPS_FTC_SUCCESS) {
-      ROS_WARN_THROTTLE(1.0, "HPS F/T sensor: read failed; sample dropped.");
+    const int read_result = sensor_.get_ftData(raw_data);
+    if (read_result != HPS_FTC_SUCCESS) {
+      ROS_WARN_THROTTLE(1.0, "HPS F/T sensor: read failed (SDK return=%d); sample dropped.",
+                        read_result);
       return;
     }
 

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <controller_interface/multi_interface_controller.h>
+#include <dynamic_reconfigure/server.h>
 #include <franka_hw/franka_model_interface.h>
 #include <franka_hw/franka_state_interface.h>
 #include <geometry_msgs/PoseStamped.h>
@@ -15,11 +16,13 @@
 #include <realtime_tools/realtime_buffer.h>
 #include <realtime_tools/realtime_publisher.h>
 #include <variable_stiffness_controllers/BidirectionalDiagnostics.h>
+#include <variable_stiffness_controllers/BidirectionalTrackingGainsConfig.h>
 #include <ros/node_handle.h>
 #include <ros/subscriber.h>
 #include <std_srvs/Trigger.h>
 
 #include "bidirectional_energy_flow_control.h"
+#include "ruckig_cartesian_trajectory.h"
 
 namespace variable_stiffness_controllers {
 
@@ -48,7 +51,18 @@ struct TargetSample {
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW
   ControlTarget target{};
   ros::Time stamp{};
+  uint64_t sequence{0};
   bool valid{false};
+};
+
+struct TrackingGainCommand {
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+  Vector6d velocity{Vector6d::Zero()};
+  Vector6d position{Vector6d::Zero()};
+  Vector6d integral{Vector6d::Zero()};
+  double ramp_duration{1.0};
+  uint64_t sequence{0};
+  bool reset_integral{false};
 };
 
 /**
@@ -92,6 +106,9 @@ class BidirectionalEnergyFlowControlMain
   void externalWrenchCallback(
       const geometry_msgs::WrenchStampedConstPtr& message);
   void targetPoseCallback(const geometry_msgs::PoseStampedConstPtr& message);
+  void trackingGainsCallback(BidirectionalTrackingGainsConfig& config,
+                             uint32_t level);
+  bool updateTrackingGains(double period);
 
   std::string arm_id_;
   std::vector<std::string> joint_names_;
@@ -99,6 +116,7 @@ class BidirectionalEnergyFlowControlMain
   std::unique_ptr<franka_hw::FrankaStateHandle> state_handle_;
   std::vector<hardware_interface::JointHandle> effort_joint_handles_;
   std::unique_ptr<FrankaModelProvider> model_provider_;
+  std::unique_ptr<RuckigCartesianTrajectory> trajectory_planner_;
 
   BidirectionalEnergyFlowControl algorithm_;
   BidirectionalEnergyFlowParameters algorithm_parameters_{};
@@ -116,6 +134,26 @@ class BidirectionalEnergyFlowControlMain
   ros::ServiceServer safe_stop_status_service_;
   realtime_tools::RealtimeBuffer<ExternalWrenchSample> external_wrench_buffer_;
   realtime_tools::RealtimeBuffer<TargetSample> target_buffer_;
+  realtime_tools::RealtimeBuffer<TrackingGainCommand> tracking_gain_buffer_;
+  std::atomic<uint64_t> target_sequence_counter_{0};
+  std::atomic<uint64_t> tracking_gain_sequence_counter_{0};
+  uint64_t active_target_sequence_{0};
+  uint64_t active_tracking_gain_sequence_{0};
+
+  ros::NodeHandle tracking_gain_node_handle_;
+  std::unique_ptr<dynamic_reconfigure::Server<
+      BidirectionalTrackingGainsConfig>> tracking_gain_server_;
+  Vector6d applied_tracking_velocity_gain_{Vector6d::Zero()};
+  Vector6d applied_tracking_position_gain_{Vector6d::Zero()};
+  Vector6d applied_tracking_integral_gain_{Vector6d::Zero()};
+  Vector6d tracking_velocity_gain_ramp_start_{Vector6d::Zero()};
+  Vector6d tracking_position_gain_ramp_start_{Vector6d::Zero()};
+  Vector6d tracking_integral_gain_ramp_start_{Vector6d::Zero()};
+  Vector6d target_tracking_velocity_gain_{Vector6d::Zero()};
+  Vector6d target_tracking_position_gain_{Vector6d::Zero()};
+  Vector6d target_tracking_integral_gain_{Vector6d::Zero()};
+  double tracking_gain_ramp_duration_{1.0};
+  double tracking_gain_ramp_elapsed_{1.0};
 
   std::string external_wrench_topic_{"/ft_sensor/wrench"};
   std::string external_wrench_frame_;
@@ -125,6 +163,13 @@ class BidirectionalEnergyFlowControlMain
   double external_wrench_timeout_{0.02};
   double external_wrench_sign_{1.0};
   bool require_external_wrench_{true};
+  bool trajectory_enabled_{true};
+  double trajectory_control_period_{0.001};
+  Eigen::Vector3d trajectory_max_velocity_{Eigen::Vector3d::Constant(0.03)};
+  Eigen::Vector3d trajectory_max_acceleration_{Eigen::Vector3d::Constant(0.08)};
+  Eigen::Vector3d trajectory_max_jerk_{Eigen::Vector3d::Constant(0.3)};
+  CartesianTrajectoryPoint trajectory_point_{};
+  Eigen::Quaterniond trajectory_orientation_{Eigen::Quaterniond::Identity()};
   double maximum_torque_step_{1.0};
   Vector7d absolute_torque_limit_{Vector7d::Zero()};
 

@@ -1,0 +1,29 @@
+# Panda Gazebo joint-torque-based external wrench + ground contact block only. Never use for hardware.
+grinding_energy_flow_control:
+  alpha_power_a_min: 0.002
+  alpha_power_b_min: 0.001
+  rho_min: 0.05
+  maximum_real_energy: 10.0
+  compensation_energy_budget: 0.0
+  spring_power_limit: 0.1
+  motion_power_limit: 0.05
+  beta_max: 20.0
+  tank_initial_energy: 0.5
+  task_stiffness: [100.0, 100.0, 100.0]
+  task_damping: [12.0, 12.0, 12.0]
+  tracking_velocity_gain: [10.0, 10.0, 10.0, 8.0, 6.0, 4.0, 2.0]
+  tracking_position_gain: [10.0, 10.0, 10.0, 8.0, 6.0, 4.0, 2.0]
+  tracking_integral_gain: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  nullspace_stiffness: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0]
+  nullspace_damping: [3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0]
+  nominal_orientation_stiffness: 2.0
+  nominal_orientation_damping: 0.4
+  real_orientation_stiffness: 2.0
+  real_orientation_damping: 0.4
+  trajectory_max_velocity: [0.5, 0.5, 0.5]
+  trajectory_max_acceleration: [0.8, 0.8, 0.8]
+  trajectory_max_jerk: [0.4, 0.4, 0.4]
+  external_wrench_source: franka_state
+  require_external_wrench: true
+  maximum_torque_step: 0.5
+  absolute_torque_limit: [30.0, 30.0, 30.0, 30.0, 8.0, 8.0, 8.0]

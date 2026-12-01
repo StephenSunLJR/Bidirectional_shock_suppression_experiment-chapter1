@@ -1,0 +1,34 @@
+<launch>
+  <arg name="robot_ip" default="172.16.0.2"/>
+  <arg name="robot" default="panda"/>
+  <arg name="arm_id" default="$(arg robot)"/>
+  <arg name="load_gripper" default="true"/>
+  <arg name="start_ft_sensor" default="true"/>
+  <arg name="ft_sensor_config" default="$(find hps_ft_sensor)/config/hps_ft_sensor.yaml"/>
+  <arg name="config_file" default="$(find grinding_experiment)/config/grinding_energy_flow_control.yaml"/>
+  <arg name="limits_file" default=""/>
+  <arg name="start_controller" default="false"/>
+  <arg name="start_target_gui" default="false"/>
+  <arg name="start_tracking_gain_gui" default="false"/>
+  <arg name="record_diagnostics" default="true"/>
+  <arg name="log_directory" default="$(env HOME)/.ros/grinding_logs"/>
+  <include file="$(find franka_control)/launch/franka_control.launch">
+    <arg name="robot_ip" value="$(arg robot_ip)"/>
+    <arg name="robot" value="$(arg robot)"/>
+    <arg name="arm_id" value="$(arg arm_id)"/>
+    <arg name="load_gripper" value="$(arg load_gripper)"/>
+  </include>
+  <include if="$(arg start_ft_sensor)" file="$(find hps_ft_sensor)/launch/hps_ft_sensor.launch">
+    <arg name="config_file" value="$(arg ft_sensor_config)"/>
+  </include>
+  <include file="$(find grinding_experiment)/launch/grinding_controller.launch">
+    <arg name="arm_id" value="$(arg arm_id)"/>
+    <arg name="config_file" value="$(arg config_file)"/>
+    <arg name="limits_file" value="$(arg limits_file)"/>
+    <arg name="start_controller" value="$(arg start_controller)"/>
+    <arg name="start_target_gui" value="$(arg start_target_gui)"/>
+    <arg name="start_tracking_gain_gui" value="$(arg start_tracking_gain_gui)"/>
+    <arg name="record_diagnostics" value="$(arg record_diagnostics)"/>
+    <arg name="log_directory" value="$(arg log_directory)"/>
+  </include>
+</launch>

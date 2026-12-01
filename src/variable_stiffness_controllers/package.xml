@@ -44,6 +44,8 @@
   <exec_depend>hps_ft_sensor</exec_depend>
   <exec_depend>message_runtime</exec_depend>
   <exec_depend>panda_moveit_config</exec_depend>
+  <exec_depend>python3-pyqt5</exec_depend>
+  <exec_depend>rqt_reconfigure</exec_depend>
   <exec_depend>rospy</exec_depend>
 
   <export>

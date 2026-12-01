@@ -1,0 +1,8 @@
+<launch>
+  <include file="$(find grinding_experiment)/launch/grinding_circle_simulation.launch">
+    <arg name="start_controller" value="true"/>
+    <arg name="log_directory" value="/tmp/grinding_circle_rostest_logs"/>
+  </include>
+  <test test-name="grinding_circle_integration_test" pkg="grinding_experiment"
+        type="grinding_circle_integration_test.py" time-limit="45"/>
+</launch>

@@ -1,0 +1,11 @@
+# Overlay loaded AFTER grinding_energy_flow_control.yaml. Initial research values;
+# validate offline and retune for the specific robot and load before hardware use.
+grinding_energy_flow_control:
+  type: grinding_experiment/CartesianAdmittanceController
+  # M*x_ddot + D*x_dot + K*x = F_ext in base-frame XYZ.
+  admittance_mass: [5.0, 5.0, 5.0]                 # kg
+  admittance_damping: [80.0, 80.0, 80.0]          # N s/m
+  admittance_stiffness: [300.0, 300.0, 300.0]    # N/m
+  # Inner position/velocity tracking; experimental starting values.
+  admittance_tracking_stiffness: [500.0, 500.0, 500.0] # N/m
+  admittance_tracking_damping: [24.0, 24.0, 24.0]      # N s/m

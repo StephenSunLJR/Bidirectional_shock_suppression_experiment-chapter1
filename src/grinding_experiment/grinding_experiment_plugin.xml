@@ -1,0 +1,7 @@
+<library path="lib/libgrinding_experiment">
+  <class name="grinding_experiment/GrindingEnergyFlowControl"
+         type="grinding_experiment::GrindingEnergyFlowControlMain"
+         base_class_type="controller_interface::ControllerBase">
+    <description>Seven-joint dual-model energy-flow controller with a three-dimensional position task.</description>
+  </class>
+</library>

@@ -1,0 +1,12 @@
+<library path="lib/libcartesian_admittance_controller">
+  <class name="grinding_experiment/CartesianAdmittanceController"
+         type="grinding_experiment::CartesianAdmittanceControllerMain"
+         base_class_type="controller_interface::ControllerBase">
+    <description>Cartesian admittance comparison controller.</description>
+  </class>
+  <class name="grinding_experiment/PositionAdmittanceController"
+         type="grinding_experiment::PositionAdmittanceController"
+         base_class_type="controller_interface::ControllerBase">
+    <description>Position-output Cartesian admittance using Franka internal control.</description>
+  </class>
+</library>

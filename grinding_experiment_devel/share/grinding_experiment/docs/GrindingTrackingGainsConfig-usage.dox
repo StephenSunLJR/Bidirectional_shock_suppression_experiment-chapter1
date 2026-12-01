@@ -1,0 +1,35 @@
+\subsubsection usage Usage
+\verbatim
+<node name="grinding_tracking_gains" pkg="grinding_experiment" type="grinding_tracking_gains">
+  <param name="velocity_gain_j1" type="double" value="10.0" />
+  <param name="velocity_gain_j2" type="double" value="10.0" />
+  <param name="velocity_gain_j3" type="double" value="10.0" />
+  <param name="velocity_gain_j4" type="double" value="10.0" />
+  <param name="velocity_gain_j5" type="double" value="10.0" />
+  <param name="velocity_gain_j6" type="double" value="10.0" />
+  <param name="velocity_gain_j7" type="double" value="10.0" />
+  <param name="position_gain_j1" type="double" value="10.0" />
+  <param name="position_gain_j2" type="double" value="10.0" />
+  <param name="position_gain_j3" type="double" value="10.0" />
+  <param name="position_gain_j4" type="double" value="10.0" />
+  <param name="position_gain_j5" type="double" value="10.0" />
+  <param name="position_gain_j6" type="double" value="10.0" />
+  <param name="position_gain_j7" type="double" value="10.0" />
+  <param name="integral_gain_j1" type="double" value="0.0" />
+  <param name="integral_gain_j2" type="double" value="0.0" />
+  <param name="integral_gain_j3" type="double" value="0.0" />
+  <param name="integral_gain_j4" type="double" value="0.0" />
+  <param name="integral_gain_j5" type="double" value="0.0" />
+  <param name="integral_gain_j6" type="double" value="0.0" />
+  <param name="integral_gain_j7" type="double" value="0.0" />
+  <param name="task_stiffness_x" type="double" value="100.0" />
+  <param name="task_damping_x" type="double" value="12.0" />
+  <param name="task_stiffness_y" type="double" value="100.0" />
+  <param name="task_damping_y" type="double" value="12.0" />
+  <param name="task_stiffness_z" type="double" value="100.0" />
+  <param name="task_damping_z" type="double" value="12.0" />
+  <param name="gain_ramp_duration" type="double" value="1.0" />
+  <param name="reset_integral" type="bool" value="False" />
+</node>
+\endverbatim
+

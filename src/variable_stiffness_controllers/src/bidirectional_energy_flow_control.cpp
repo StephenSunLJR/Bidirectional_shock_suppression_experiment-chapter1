@@ -18,12 +18,19 @@ bool BidirectionalEnergyFlowControl::configure(
       parameters.tank_lower_bound <= 0.0 ||
       parameters.tank_upper_bound <= parameters.tank_lower_bound ||
       parameters.tank_initial_energy > parameters.tank_upper_bound ||
+      !std::isfinite(parameters.external_power_deadband) ||
+      parameters.external_power_deadband < 0.0 ||
       parameters.alpha_filter_cutoff <= 0.0 ||
+      !std::isfinite(parameters.forced_alpha) ||
+      parameters.forced_alpha < 0.0 || parameters.forced_alpha > 1.0 ||
       !parameters.task_stiffness.allFinite() ||
       !parameters.task_damping.allFinite() ||
       !parameters.tracking_velocity_gain.allFinite() ||
       !parameters.tracking_position_gain.allFinite() ||
       !parameters.tracking_integral_gain.allFinite() ||
+      (parameters.tracking_velocity_gain.diagonal().array() < 0.0).any() ||
+      (parameters.tracking_position_gain.diagonal().array() < 0.0).any() ||
+      (parameters.tracking_integral_gain.diagonal().array() < 0.0).any() ||
       !parameters.tracking_integral_limit.allFinite() ||
       !parameters.nullspace_stiffness.allFinite() ||
       !parameters.nullspace_damping.allFinite() ||
@@ -48,7 +55,12 @@ bool BidirectionalEnergyFlowControl::initialize(
   nominal_joint_velocity_ = initial_input.joint_velocity;
   nominal_joint_acceleration_.setZero();
   nullspace_reference_ = initial_input.joint_position;
-  nullspace_torque_.setZero();
+  real_nullspace_torque_.setZero();
+  nominal_nullspace_torque_.setZero();
+  nominal_nullspace_stiffness_torque_.setZero();
+  nominal_nullspace_damping_matrix_.setZero();
+  real_nullspace_task_leakage_.setZero();
+  nominal_nullspace_task_leakage_.setZero();
   tracking_error_integral_.setZero();
   alpha_raw_ = alpha_ = alpha_previous_ = alpha_dot_ = 0.0;
   tank_energy_ = parameters_.tank_initial_energy;
@@ -56,6 +68,29 @@ bool BidirectionalEnergyFlowControl::initialize(
   tank_power_ = 0.0;
   initialized_ = updateNominalModel(initial_input);
   return initialized_;
+}
+
+bool BidirectionalEnergyFlowControl::setTrackingGains(
+    const Vector6d& velocity_gain, const Vector6d& position_gain,
+    const Vector6d& integral_gain) {
+  if (!velocity_gain.allFinite() || !position_gain.allFinite() ||
+      !integral_gain.allFinite() ||
+      (velocity_gain.array() < 0.0).any() ||
+      (position_gain.array() < 0.0).any() ||
+      (integral_gain.array() < 0.0).any()) {
+    return false;
+  }
+  parameters_.tracking_velocity_gain.setZero();
+  parameters_.tracking_position_gain.setZero();
+  parameters_.tracking_integral_gain.setZero();
+  parameters_.tracking_velocity_gain.diagonal() = velocity_gain;
+  parameters_.tracking_position_gain.diagonal() = position_gain;
+  parameters_.tracking_integral_gain.diagonal() = integral_gain;
+  return true;
+}
+
+void BidirectionalEnergyFlowControl::resetTrackingIntegral() {
+  tracking_error_integral_.setZero();
 }
 
 ControlOutput BidirectionalEnergyFlowControl::computeControl(
@@ -71,15 +106,15 @@ ControlOutput BidirectionalEnergyFlowControl::computeControl(
   external_joint_torque_.noalias() =
       input.real_model.jacobian.transpose() * input.external_wrench;
   computeTaskSpaceErrors(input, target);
-  computeJointTrackingErrors(input, period);
+  computeCartesianTrackingErrors(input, period);
   computeNominalControlTorque();
-  computeCompensationTorque();
+  computeCompensationTorque(input);
   computeStorageFunctions(input);
-  computeEnergyFlowIndicators();
+  computeEnergyFlowIndicators(input);
   updateModulationAndTank(input, period);
   computeAuxiliaryTorque(input);
   computeBidirectionalTorque();
-  if (!computeNullspaceTorque(input)) {
+  if (!computeDynamicallyConsistentNullspaceControl(input)) {
     return invalid;
   }
   if (!computeNominalAcceleration(input, period)) {
@@ -91,6 +126,14 @@ ControlOutput BidirectionalEnergyFlowControl::computeControl(
   }
   integrateNominalRobot(period);
 
+  diagnostics_.actual_position =
+      input.real_model.end_effector_transform.translation();
+  diagnostics_.actual_linear_velocity =
+      input.real_model.end_effector_velocity.head<3>();
+  diagnostics_.nominal_position =
+      nominal_model_.end_effector_transform.translation();
+  diagnostics_.nominal_linear_velocity =
+      nominal_model_.end_effector_velocity.head<3>();
   diagnostics_.nominal_joint_position = nominal_joint_position_;
   diagnostics_.nominal_joint_velocity = nominal_joint_velocity_;
   diagnostics_.nominal_joint_acceleration = nominal_joint_acceleration_;
@@ -99,7 +142,16 @@ ControlOutput BidirectionalEnergyFlowControl::computeControl(
   diagnostics_.compensation_torque = compensation_torque_;
   diagnostics_.auxiliary_torque = auxiliary_torque_;
   diagnostics_.bidirectional_torque = bidirectional_torque_;
-  diagnostics_.nullspace_torque = nullspace_torque_;
+  diagnostics_.nominal_bidirectional_torque_applied = nominal_bidirectional_torque_applied_;
+  diagnostics_.cartesian_tracking_error = tracking_error_;
+  diagnostics_.cartesian_tracking_velocity_error = tracking_velocity_error_;
+  diagnostics_.cartesian_tracking_integral = tracking_error_integral_;
+  diagnostics_.cartesian_compensation_wrench = compensation_wrench_;
+  diagnostics_.nullspace_torque = real_nullspace_torque_;
+  diagnostics_.nominal_nullspace_torque = nominal_nullspace_torque_;
+  diagnostics_.nullspace_task_leakage = real_nullspace_task_leakage_;
+  diagnostics_.nominal_nullspace_task_leakage =
+      nominal_nullspace_task_leakage_;
   diagnostics_.real_task_error = real_task_error_;
   diagnostics_.nominal_task_error = nominal_task_error_;
   diagnostics_.alpha_raw = alpha_raw_;
@@ -150,12 +202,19 @@ void BidirectionalEnergyFlowControl::computeTaskSpaceErrors(
       computePoseError(target, nominal_model_.end_effector_transform);
 }
 
-void BidirectionalEnergyFlowControl::computeJointTrackingErrors(
+void BidirectionalEnergyFlowControl::computeCartesianTrackingErrors(
     const ControlInput& input, double period) {
-  tracking_error_ = nominal_joint_position_ - input.joint_position;
-  tracking_velocity_error_ = nominal_joint_velocity_ - input.joint_velocity;
+  tracking_error_.head<3>() = nominal_model_.end_effector_transform.translation() -
+                              input.real_model.end_effector_transform.translation();
+  const Eigen::Matrix3d relative = nominal_model_.end_effector_transform.linear() *
+                                   input.real_model.end_effector_transform.linear().transpose();
+  tracking_error_.tail<3>() = 0.5 * Eigen::Vector3d(
+      relative(2, 1) - relative(1, 2), relative(0, 2) - relative(2, 0),
+      relative(1, 0) - relative(0, 1));
+  tracking_velocity_error_ = nominal_model_.end_effector_velocity -
+                             input.real_model.end_effector_velocity;
   tracking_error_integral_.noalias() += tracking_error_ * period;
-  for (std::size_t i = 0; i < 7; ++i) {
+  for (std::size_t i = 0; i < 6; ++i) {
     const double limit = std::abs(parameters_.tracking_integral_limit[i]);
     tracking_error_integral_[i] =
         clamp(tracking_error_integral_[i], -limit, limit);
@@ -173,11 +232,12 @@ void BidirectionalEnergyFlowControl::computeNominalControlTorque() {
   nominal_control_torque_.noalias() = nominal_model_.jacobian.transpose() * wrench;
 }
 
-void BidirectionalEnergyFlowControl::computeCompensationTorque() {
-  compensation_torque_.noalias() =
+void BidirectionalEnergyFlowControl::computeCompensationTorque(const ControlInput& input) {
+  compensation_wrench_.noalias() =
       parameters_.tracking_velocity_gain * tracking_velocity_error_ +
       parameters_.tracking_position_gain * tracking_error_ +
       parameters_.tracking_integral_gain * tracking_error_integral_;
+  compensation_torque_.noalias() = input.real_model.jacobian.transpose() * compensation_wrench_;
 }
 
 void BidirectionalEnergyFlowControl::computeStorageFunctions(
@@ -191,10 +251,10 @@ void BidirectionalEnergyFlowControl::computeStorageFunctions(
       0.5 * real_task_error_.dot(parameters_.task_stiffness * real_task_error_);
 }
 
-void BidirectionalEnergyFlowControl::computeEnergyFlowIndicators() {
-  external_error_power_ = tracking_velocity_error_.dot(external_joint_torque_);
+void BidirectionalEnergyFlowControl::computeEnergyFlowIndicators(const ControlInput& input) {
+  external_error_power_ = tracking_velocity_error_.dot(input.external_wrench);
   compensation_error_power_ =
-      parameters_.inertia_scale * tracking_velocity_error_.dot(compensation_torque_);
+      parameters_.inertia_scale * tracking_velocity_error_.dot(compensation_wrench_);
   unopposed_generation_power_ =
       (compensation_error_power_ <= 0.0 && external_error_power_ > 0.0)
           ? external_error_power_
@@ -203,16 +263,38 @@ void BidirectionalEnergyFlowControl::computeEnergyFlowIndicators() {
 
 void BidirectionalEnergyFlowControl::updateModulationAndTank(
     const ControlInput& input, double period) {
-  if (tank_energy_ <= parameters_.tank_lower_bound) {
+  const bool tank_at_lower_bound =
+      tank_energy_ <= parameters_.tank_lower_bound;
+
+  // Ignore the small positive power caused by free-space sensor and velocity
+  // noise. Subtracting the threshold avoids introducing a step at the edge of
+  // the deadband.
+  const double external_power_threshold =
+      parameters_.filter_external_power
+          ? parameters_.external_power_deadband
+          : 0.0;
+  const double effective_external_power =
+      std::max(0.0, external_error_power_ - external_power_threshold);
+
+  if (parameters_.force_alpha_enabled) {
+    alpha_raw_ = parameters_.forced_alpha;
+  } else if (tank_at_lower_bound) {
     alpha_raw_ = 1.0;
-  } else if (external_error_power_ <= 0.0 ||
+  } else if (effective_external_power <= 0.0 ||
              compensation_error_power_ <= kNumericalEpsilon) {
     alpha_raw_ = 0.0;
   } else {
-    alpha_raw_ = clamp(external_error_power_ / compensation_error_power_, 0.0, 1.0);
+    alpha_raw_ =
+        clamp(effective_external_power / compensation_error_power_, 0.0, 1.0);
   }
 
-  if (parameters_.filter_alpha) {
+  // The lower tank bound is a safety condition and must take effect in the
+  // current control cycle instead of being delayed by the alpha low-pass.
+  if (parameters_.force_alpha_enabled) {
+    alpha_ = parameters_.forced_alpha;
+  } else if (tank_at_lower_bound) {
+    alpha_ = 1.0;
+  } else if (parameters_.filter_alpha) {
     const double coefficient =
         1.0 - std::exp(-kTwoPi * parameters_.alpha_filter_cutoff * period);
     alpha_ += coefficient * (alpha_raw_ - alpha_);
@@ -260,28 +342,60 @@ void BidirectionalEnergyFlowControl::computeAuxiliaryTorque(
 }
 
 void BidirectionalEnergyFlowControl::computeBidirectionalTorque() {
-  bidirectional_torque_ =
-      parameters_.inertia_scale * alpha_ * compensation_torque_;
+  bidirectional_torque_ = parameters_.inertia_scale * alpha_ *
+      nominal_model_.jacobian.transpose() * compensation_wrench_;
 }
 
-bool BidirectionalEnergyFlowControl::computeNullspaceTorque(
-    const ControlInput& input) {
-  // Dynamically consistent torque projector:
-  // N_tau = I - J^T (J M^-1 J^T + mu^2 I)^-1 J M^-1.
-  // The small damping mu keeps the projection bounded near singularities.
-  const Eigen::LDLT<Matrix7d> mass_decomposition(input.real_model.mass);
+bool BidirectionalEnergyFlowControl::computeTaskLeakage(
+    const RobotModelState& model, const Vector7d& torque,
+    Vector6d* task_leakage) {
+  if (task_leakage == nullptr) {
+    return false;
+  }
+  const Eigen::LDLT<Matrix7d> mass_decomposition(model.mass);
+  if (mass_decomposition.info() != Eigen::Success) {
+    return false;
+  }
+  const Vector7d acceleration = mass_decomposition.solve(torque);
+  if (mass_decomposition.info() != Eigen::Success ||
+      !acceleration.allFinite()) {
+    return false;
+  }
+  task_leakage->noalias() = model.jacobian * acceleration;
+  return task_leakage->allFinite();
+}
+
+bool BidirectionalEnergyFlowControl::
+    computeDynamicallyConsistentNullspaceTerms(
+        const RobotModelState& model, const Vector7d& joint_position,
+        const Vector7d& joint_velocity, Vector7d* stiffness_torque,
+        Matrix7d* damping_matrix, Vector7d* total_torque,
+        Vector6d* task_leakage) const {
+  if (stiffness_torque == nullptr || damping_matrix == nullptr ||
+      total_torque == nullptr || task_leakage == nullptr) {
+    return false;
+  }
+
+  // Dynamically consistent generalized inverse and projectors:
+  //   J_bar = M^-1 J^T (J M^-1 J^T + mu^2 I)^-1
+  //   N_v   = I - J_bar J
+  //   N_tau = N_v^T
+  // Therefore J M^-1 N_tau = 0 for mu = 0 and a full-rank task.
+  // A small mu is retained for bounded behavior near singularities; the
+  // resulting task leakage is published explicitly for supervision.
+  const Eigen::LDLT<Matrix7d> mass_decomposition(model.mass);
   if (mass_decomposition.info() != Eigen::Success) {
     return false;
   }
   const Matrix76d mass_inverse_jacobian_transpose =
-      mass_decomposition.solve(input.real_model.jacobian.transpose());
+      mass_decomposition.solve(model.jacobian.transpose());
   if (mass_decomposition.info() != Eigen::Success ||
       !mass_inverse_jacobian_transpose.allFinite()) {
     return false;
   }
 
   Matrix6d operational_inverse =
-      input.real_model.jacobian * mass_inverse_jacobian_transpose;
+      model.jacobian * mass_inverse_jacobian_transpose;
   const double damping_squared =
       parameters_.nullspace_projection_damping *
       parameters_.nullspace_projection_damping;
@@ -291,23 +405,48 @@ bool BidirectionalEnergyFlowControl::computeNullspaceTorque(
     return false;
   }
 
-  const Matrix67d weighted_jacobian =
-      mass_inverse_jacobian_transpose.transpose();
-  const Matrix67d projected_task_map =
-      operational_decomposition.solve(weighted_jacobian);
+  const Matrix6d operational_inertia =
+      operational_decomposition.solve(Matrix6d::Identity());
   if (operational_decomposition.info() != Eigen::Success ||
-      !projected_task_map.allFinite()) {
+      !operational_inertia.allFinite()) {
     return false;
   }
-  const Matrix7d torque_nullspace =
-      Matrix7d::Identity() -
-      input.real_model.jacobian.transpose() * projected_task_map;
-  const Vector7d posture_torque =
-      parameters_.nullspace_stiffness *
-          (nullspace_reference_ - input.joint_position) -
-      parameters_.nullspace_damping * input.joint_velocity;
-  nullspace_torque_.noalias() = torque_nullspace * posture_torque;
-  return nullspace_torque_.allFinite();
+  const Matrix76d dynamically_consistent_inverse =
+      mass_inverse_jacobian_transpose * operational_inertia;
+  const Matrix7d velocity_nullspace =
+      Matrix7d::Identity() - dynamically_consistent_inverse * model.jacobian;
+  const Matrix7d torque_nullspace = velocity_nullspace.transpose();
+
+  stiffness_torque->noalias() =
+      torque_nullspace * parameters_.nullspace_stiffness *
+      (nullspace_reference_ - joint_position);
+  // N_v^T D N_v is symmetric positive semidefinite for D >= 0, so the
+  // null-space damping cannot inject power through the ideal model.
+  damping_matrix->noalias() =
+      torque_nullspace * parameters_.nullspace_damping * velocity_nullspace;
+  total_torque->noalias() =
+      *stiffness_torque - *damping_matrix * joint_velocity;
+  return stiffness_torque->allFinite() && damping_matrix->allFinite() &&
+         total_torque->allFinite() &&
+         computeTaskLeakage(model, *total_torque, task_leakage);
+}
+
+bool BidirectionalEnergyFlowControl::
+    computeDynamicallyConsistentNullspaceControl(
+        const ControlInput& input) {
+  Vector7d real_stiffness_torque = Vector7d::Zero();
+  Matrix7d real_damping_matrix = Matrix7d::Zero();
+  if (!computeDynamicallyConsistentNullspaceTerms(
+          input.real_model, input.joint_position, input.joint_velocity,
+          &real_stiffness_torque, &real_damping_matrix,
+          &real_nullspace_torque_, &real_nullspace_task_leakage_)) {
+    return false;
+  }
+  return computeDynamicallyConsistentNullspaceTerms(
+      nominal_model_, nominal_joint_position_, nominal_joint_velocity_,
+      &nominal_nullspace_stiffness_torque_,
+      &nominal_nullspace_damping_matrix_, &nominal_nullspace_torque_,
+      &nominal_nullspace_task_leakage_);
 }
 
 bool BidirectionalEnergyFlowControl::computeNominalAcceleration(
@@ -315,8 +454,8 @@ bool BidirectionalEnergyFlowControl::computeNominalAcceleration(
   // Treat Cartesian damping implicitly while keeping the remaining terms
   // explicit over this control period:
   //
-  //   (M + h J^T D J) dq_{k+1}
-  //       = M dq_k + h [J^T(F_ext + K e) - tau_b - C].
+  //   (M + h J^T D J + h B_ns) dq_{k+1}
+  //       = M dq_k + h [J^T(F_ext + K e) - tau_b - C + tau_ns,K].
   //
   // The previous explicit update contains the factor
   // I - h M^-1 J^T D J.  With a large task damping that factor can leave the
@@ -325,16 +464,20 @@ bool BidirectionalEnergyFlowControl::computeNominalAcceleration(
   const Matrix7d joint_damping =
       nominal_model_.jacobian.transpose() * parameters_.task_damping *
       nominal_model_.jacobian;
+  const Matrix7d implicit_tracking = parameters_.inertia_scale * alpha_ *
+      nominal_model_.jacobian.transpose() * parameters_.tracking_velocity_gain * nominal_model_.jacobian;
   const Matrix7d implicit_matrix =
-      nominal_model_.mass + period * joint_damping;
+      nominal_model_.mass +
+      period * (joint_damping + nominal_nullspace_damping_matrix_ + implicit_tracking);
   const Vector7d explicit_torque =
       nominal_model_.jacobian.transpose() *
           (input.external_wrench +
            parameters_.task_stiffness * nominal_task_error_) -
-      bidirectional_torque_ - nominal_model_.coriolis;
+      bidirectional_torque_ - nominal_model_.coriolis +
+      nominal_nullspace_stiffness_torque_;
   const Vector7d right_hand_side =
       nominal_model_.mass * nominal_joint_velocity_ +
-      period * explicit_torque;
+      period * (explicit_torque + implicit_tracking * nominal_joint_velocity_);
 
   const Eigen::LDLT<Matrix7d> decomposition(implicit_matrix);
   if (decomposition.info() != Eigen::Success) {
@@ -346,7 +489,15 @@ bool BidirectionalEnergyFlowControl::computeNominalAcceleration(
   }
   nominal_joint_acceleration_ =
       (next_velocity - nominal_joint_velocity_) / period;
-  return nominal_joint_acceleration_.allFinite();
+  nominal_bidirectional_torque_applied_ = bidirectional_torque_ +
+      implicit_tracking * (next_velocity - nominal_joint_velocity_);
+  nominal_nullspace_torque_.noalias() =
+      nominal_nullspace_stiffness_torque_ -
+      nominal_nullspace_damping_matrix_ * next_velocity;
+  return nominal_joint_acceleration_.allFinite() && nominal_bidirectional_torque_applied_.allFinite() &&
+         nominal_nullspace_torque_.allFinite() &&
+         computeTaskLeakage(nominal_model_, nominal_nullspace_torque_,
+                            &nominal_nullspace_task_leakage_);
 }
 
 void BidirectionalEnergyFlowControl::integrateNominalRobot(double period) {
@@ -358,7 +509,7 @@ ControlOutput BidirectionalEnergyFlowControl::computeTotalMotorTorque() const {
   ControlOutput output;
   output.total_joint_torque =
       auxiliary_torque_ + (1.0 - alpha_) * compensation_torque_ +
-      nullspace_torque_;
+      real_nullspace_torque_;
   output.valid = output.total_joint_torque.allFinite();
   return output;
 }

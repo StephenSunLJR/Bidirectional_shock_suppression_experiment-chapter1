@@ -1,0 +1,8 @@
+prefix=/usr/local
+
+Name: grinding_experiment
+Description: Description of grinding_experiment
+Version: 0.1.0
+Cflags: -I${prefix}/include -I/home/franka/stephensun/ruckig_install/include -I/usr/include/eigen3
+Libs: -L${prefix}/lib -lgrinding_control_core -lgrinding_experiment
+Requires: controller_interface dynamic_reconfigure franka_hw geometry_msgs hardware_interface message_runtime pluginlib realtime_tools roscpp rospy std_msgs std_srvs variable_stiffness_controllers

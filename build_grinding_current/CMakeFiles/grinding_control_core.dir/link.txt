@@ -1,0 +1,1 @@
+/usr/bin/c++ -fPIC -O3 -DNDEBUG  -shared -Wl,-soname,libgrinding_control_core.so -o /home/franka/stephensun/devel_grinding_current/lib/libgrinding_control_core.so CMakeFiles/grinding_control_core.dir/src/grinding_energy_flow_control.cpp.o 

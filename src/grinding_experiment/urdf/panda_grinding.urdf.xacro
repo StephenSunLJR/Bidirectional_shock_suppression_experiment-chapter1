@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<robot name="panda_grinding" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find franka_description)/robots/panda/panda.urdf.xacro"/>
+  <!-- The contact tool extends along panda_link8 +Z. All attached frames keep its XYZ axes. -->
+  <link name="panda_grinding_tool">
+    <inertial>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <mass value="0.25"/>
+      <inertia ixx="0.00055" ixy="0" ixz="0" iyy="0.00055" iyz="0" izz="0.00035"/>
+    </inertial>
+    <visual name="tool_stem">
+      <origin xyz="0 0 0.035" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.012" length="0.07"/></geometry>
+      <material name="tool_orange"><color rgba="0.95 0.35 0.08 1"/></material>
+    </visual>
+    <visual name="elliptic_contact_tool">
+      <origin xyz="0 0 0.080" rpy="0 -1.570796326794897 0"/>
+      <geometry><mesh filename="package://grinding_experiment/meshes/elliptic_tool.stl"/></geometry>
+      <material name="tool_orange"><color rgba="0.95 0.35 0.08 1"/></material>
+    </visual>
+    <!-- Smooth convex contact proxy. Its forward surface is at +Z=0.115 m. -->
+    <collision name="contact_face">
+      <origin xyz="0 0 0.085" rpy="0 0 0"/>
+      <geometry><sphere radius="0.03"/></geometry>
+    </collision>
+  </link>
+  <joint name="panda_grinding_tool_joint" type="fixed">
+    <parent link="panda_link8"/>
+    <child link="panda_grinding_tool"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="panda_EE"/>
+  <joint name="panda_grinding_tcp_joint" type="fixed">
+    <parent link="panda_grinding_tool"/>
+    <child link="panda_EE"/>
+    <origin xyz="0 0 0.115" rpy="0 0 0"/>
+  </joint>
+  <gazebo reference="panda_grinding_tool_joint">
+    <preserveFixedJoint>true</preserveFixedJoint>
+  </gazebo>
+  <gazebo reference="panda_grinding_tool">
+    <material>Gazebo/Orange</material>
+    <mu1>0.8</mu1><mu2>0.8</mu2>
+  </gazebo>
+</robot>
